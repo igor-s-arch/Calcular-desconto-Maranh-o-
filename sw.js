@@ -1,4 +1,4 @@
-const CACHE="calcula-facil-hp-v22";
+const CACHE="calcula-facil-hp-v23";
 const ARQUIVOS=["./","./index.html","./manifest.json","./logo.png","./logo.svg","./icon-192.png","./icon-512.png","./apple-touch-icon.png","./online.js"];
 
 self.addEventListener("install",event=>{
