@@ -258,9 +258,18 @@ canvas{display:none}
           <button class="installment" onclick="calcularParcela(9,this)">9x</button>
           <button class="installment" onclick="calcularParcela(10,this)">10x</button>
         </div>
+        <label class="earlyDiscountOption" style="display:flex;align-items:center;gap:10px;margin:14px 0;padding:12px;border:1px solid #d8e5dc;border-radius:12px;background:#f3faf5;cursor:pointer">
+          <input id="descontoAntecipacao" type="checkbox" onchange="alternarDescontoAntecipacao()" style="width:20px;height:20px;accent-color:#16834a;flex-shrink:0">
+          <span><b style="display:block;color:#176b3a">8% de desconto pagando antes do vencimento</b><small style="color:#587263">Simular o valor reduzido de cada parcela</small></span>
+        </label>
         <div class="creditResult" id="resultadoParcela" style="display:none">
-          <small>VALOR DA PARCELA</small>
+          <small>VALOR NORMAL DA PARCELA</small>
           <strong id="valorParcela">R$ 0,00</strong>
+          <div id="resultadoDescontoAntecipado" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid #d8e5dc">
+            <small style="color:#176b3a">COM 8% DE DESCONTO ANTECIPADO</small>
+            <strong id="valorParcelaComDesconto" style="display:block;color:#16834a">R$ 0,00</strong>
+            <small id="totalComDescontoAntecipado" style="display:block;margin-top:4px;color:#587263"></small>
+          </div>
         </div>
         <button class="btn primary full" style="margin-top:11px" onclick="finalizarVendaCrediario()">✓ Finalizar venda no crediário</button>
       </div>
@@ -412,6 +421,7 @@ var valores=[];
 var percentual=0;
 var formaPagamento="avista";
 var numeroParcelas=0;
+var descontoAntecipacao=false;
 var streamCamera=null;
 var precoLido=0;
 var leituraAutomaticaAtiva=false;
@@ -599,10 +609,21 @@ function calcularParcelaAtualizada(){
   document.getElementById("valorRestante").textContent=dinheiro(rest);
   if(numeroParcelas>0&&rest>0){
     document.getElementById("resultadoParcela").style.display="block";
-    document.getElementById("valorParcela").textContent=numeroParcelas+"x de "+dinheiro(rest/numeroParcelas);
+    var valorParcela=rest/numeroParcelas;
+    document.getElementById("valorParcela").textContent=numeroParcelas+"x de "+dinheiro(valorParcela);
+    var resultadoDesconto=document.getElementById("resultadoDescontoAntecipado");
+    resultadoDesconto.style.display=descontoAntecipacao?"block":"none";
+    if(descontoAntecipacao){
+      document.getElementById("valorParcelaComDesconto").textContent=numeroParcelas+"x de "+dinheiro(valorParcela*0.92);
+      document.getElementById("totalComDescontoAntecipado").textContent="Total antecipado: "+dinheiro(rest*0.92)+" · Economia: "+dinheiro(rest*0.08);
+    }
   }else if(!rest){
     document.getElementById("resultadoParcela").style.display="none";
   }
+}
+function alternarDescontoAntecipacao(){
+  descontoAntecipacao=document.getElementById("descontoAntecipacao").checked;
+  calcularParcelaAtualizada();
 }
 function calcularParcela(n,b){
   var total=obterTotalComDesconto();
@@ -692,7 +713,9 @@ function salvarVenda(v){
 function finalizarVendaNormal(){var v=montarVenda(formaPagamento);if(v)salvarVenda(v)}
 function finalizarVendaCrediario(){var v=montarVenda("crediario");if(v){salvarVenda(v);navigate("sales")}}
 function novaVenda(){
-  valores=[];percentual=0;numeroParcelas=0;formaPagamento="avista";
+  valores=[];percentual=0;numeroParcelas=0;formaPagamento="avista";descontoAntecipacao=false;
+  document.getElementById("descontoAntecipacao").checked=false;
+  document.getElementById("resultadoDescontoAntecipado").style.display="none";
   document.getElementById("valor").value="";
   document.getElementById("outroDesconto").value="";
   document.getElementById("entrada").value="";
