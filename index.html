@@ -689,19 +689,21 @@ function renderComissaoPorForma(sales){
 }
 function montarVenda(payment){
   var total=obterTotalAtual();if(total<=0)return null;
-  var desconto=total*percentual/100,final=total-desconto;
+  var descontoPercentual=payment==="avista"?percentual:(payment==="cartao"?descontoCartao:0);
+  var desconto=total*descontoPercentual/100,final=total-desconto;
   var entrada=payment==="crediario"?obterEntrada():0;
   if(entrada>final){alert("A entrada não pode ser maior que o total da venda.");return null}
   var restante=payment==="crediario"?Math.max(0,final-entrada):0;
   if(payment==="crediario"&&restante>0&&numeroParcelas<=0){toast("Escolha o número de parcelas.");return null}
+  if(payment==="cartao"&&parcelasCartao<=0){toast("Escolha o número de parcelas do cartão.");return null}
   var comissao=detalharComissao(payment,final,entrada,restante);
   var now=new Date();
   return {
     id:String(now.getTime())+"-"+Math.random().toString(16).slice(2),
     date:hojeISO(),timestamp:now.toISOString(),
     hora:now.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),
-    items:valores.slice(),total:total,discount:desconto,final:final,percent:percentual,
-    payment:payment,entry:entrada,remaining:restante,installments:payment==="crediario"?numeroParcelas:0,
+    items:valores.slice(),total:total,discount:desconto,final:final,percent:descontoPercentual,
+    payment:payment,entry:entrada,remaining:restante,installments:payment==="crediario"?numeroParcelas:(payment==="cartao"?parcelasCartao:0),
     commission:comissao.total,
     commissionCashAmount:comissao.cash,
     commissionEntryAmount:comissao.entry,
