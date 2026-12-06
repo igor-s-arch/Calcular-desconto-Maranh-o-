@@ -49,7 +49,7 @@ function addStyle(){
   document.head.appendChild(s);
 }
 function injectUI(){
-  var app=document.querySelector(".app");if(app){app.id="appRoot";app.style.display="none";}
+  var app=document.querySelector(".app");if(app){app.id="appRoot";app.style.display="none";}var nav=document.getElementById("bottomNav");if(nav)nav.style.display="none";
   var a=document.createElement("div");a.id="cfhpAuth";a.className="cfhp-auth";
   a.innerHTML='<div class="cfhp-auth-card">'+
     '<img class="cfhp-auth-logo" src="logo.png" alt="Calcula Fácil HP">'+
@@ -246,8 +246,8 @@ async function handleSession(session){
   if(handling)return;handling=true;
   try{
     var auth=document.getElementById("cfhpAuth"),app=document.getElementById("appRoot");
-    if(!session){currentUser=null;currentProfile=null;isAdmin=false;if(auth)auth.classList.remove("hidden");if(app)app.style.display="none";setPill("Desconectado",false);handling=false;return;}
-    currentUser=session.user;if(auth)auth.classList.add("hidden");if(app)app.style.display="block";setPill(navigator.onLine?"Online":"Modo local",navigator.onLine);
+    if(!session){currentUser=null;currentProfile=null;isAdmin=false;if(auth)auth.classList.remove("hidden");if(app)app.style.display="none";var nav=document.getElementById("bottomNav");if(nav)nav.style.display="none";setPill("Desconectado",false);handling=false;return;}
+    currentUser=session.user;if(auth)auth.classList.add("hidden");if(app)app.style.display="flex";var nav=document.getElementById("bottomNav");if(nav)nav.style.display="grid";setPill(navigator.onLine?"Online":"Modo local",navigator.onLine);
     await loadProfile();await syncUp();await syncDown();await loadStoreProgress();updateRole();
   }catch(e){console.error(e);authMsg("Não foi possível carregar sua conta: "+(e.message||e),true);}finally{handling=false;}
 }
