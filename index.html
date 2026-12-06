@@ -818,6 +818,7 @@ function atualizarPainelVendas(){
     var row=document.createElement("div");row.className="saleRow";
     var detail=labelPagamento(v.payment);
     if(v.payment==="crediario")detail+=" · Entrada "+dinheiro(v.entry)+" · "+v.installments+"x";
+    if(v.payment==="cartao"&&Number(v.installments)>0)detail+=" · "+v.installments+"x no cartão";
     row.innerHTML='<div class="saleTop"><span>'+v.hora+'</span><strong>'+dinheiro(v.final)+'</strong></div>'+
       '<div class="saleMeta">'+(v.items?v.items.length:1)+' item(ns) · '+v.percent+'% desconto · '+detail+'<br>Comissão: '+dinheiro(v.commission||0)+'</div>'+
       '<div class="saleActions"><button class="iconBtn" onclick="excluirVenda(\''+v.id+'\')">🗑</button></div>';
