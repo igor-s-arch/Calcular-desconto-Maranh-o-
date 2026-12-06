@@ -1014,8 +1014,7 @@ document.getElementById("entrada").addEventListener("keydown",function(e){if(e.k
   function atualizarBarra(){
     var aberto=tecladoAberto();
     document.body.classList.toggle("navKeyboardOpen",aberto);
-    if(nav && aberto)nav.style.setProperty("display","none","important");
-    else if(nav && document.body.classList.contains("autenticado"))nav.style.removeProperty("display");
+    // A classe CSS oculta a barra durante o teclado sem alterar o estado de login/admin.
   }
   document.addEventListener("focusin",function(e){if(campoDeDigitacao(e.target))atualizarBarra()});
   document.addEventListener("focusout",function(){setTimeout(atualizarBarra,180)});
