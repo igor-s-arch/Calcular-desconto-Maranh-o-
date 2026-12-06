@@ -70,7 +70,7 @@ button{cursor:pointer}
 .payTotal{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid rgba(255,255,255,.15);padding-top:11px;margin-top:9px}
 .payTotal span{font-size:12px;color:var(--gold2);font-weight:900}
 .payTotal strong{font-size:30px;color:#ffd86d;letter-spacing:-1px}
-.paymentMethods{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}
+.paymentMethods{display:grid;grid-template-columns:1fr;gap:7px;margin-top:9px}
 .method{border:1px solid #cfdae3;background:#f5f8fb;border-radius:11px;height:41px;font-size:12px;font-weight:900;color:#49677e}
 .method.active{background:#eaf3fb;border-color:#6a9aba;color:#163f5d;box-shadow:inset 0 0 0 1px #6a9aba}
 .creditHero{background:linear-gradient(145deg,#edf6fb,#fff);border:1px solid #cadde9;border-radius:18px;padding:14px;margin-bottom:12px}
@@ -223,13 +223,22 @@ canvas{display:none}
           <div class="payTotal"><span>TOTAL A PAGAR</span><strong id="preco">R$ 0,00</strong></div>
         </div>
 
-        <div class="sectionTitle" style="margin-top:13px">Forma de pagamento</div>
-        <div class="paymentMethods">
-          <button class="method active" data-method="avista" onclick="selecionarForma('avista',this)">À vista</button>
-          <button class="method" data-method="cartao" onclick="selecionarForma('cartao',this)">Cartão</button>
-          <button class="method" data-method="cheque" onclick="selecionarForma('cheque',this)">Cheque</button>
-        </div>
-        <button class="btn dark full" style="margin-top:10px" onclick="finalizarVendaNormal()">✓ Finalizar venda</button>
+        <div class="sectionTitle" style="margin-top:13px">Pagamento à vista</div>
+        <button class="btn dark full" style="margin-top:10px" onclick="finalizarVendaNormal()">✓ Finalizar venda à vista</button>
+      </div>
+    </section>
+
+    <section id="screen-card" class="screen">
+      <div class="pageTitle"><div><h2>Cartão</h2><p>Desconto e parcelamento exclusivos para pagamento no cartão.</p></div></div>
+      <div class="creditHero"><small>VALOR ORIGINAL DOS PRODUTOS</small><strong id="cartaoTotalOriginal">R$ 0,00</strong><div class="helper">Sem herdar o desconto do pagamento à vista.</div></div>
+      <div class="card">
+        <div class="sectionTitle">Desconto no cartão</div>
+        <div class="chips" id="cartaoDiscountChips"><button class="chip active" onclick="selecionarDescontoCartao(0,this)">0%</button><button class="chip" onclick="selecionarDescontoCartao(5,this)">5%</button><button class="chip" onclick="selecionarDescontoCartao(6,this)">6%</button><button class="chip" onclick="selecionarDescontoCartao(7,this)">7%</button><button class="chip" onclick="selecionarDescontoCartao(8,this)">8%</button><button class="chip" onclick="selecionarDescontoCartao(9,this)">9%</button><button class="chip" onclick="selecionarDescontoCartao(10,this)">10%</button></div>
+        <div class="summary"><div class="summaryLine"><span>Total dos produtos</span><strong id="cartaoTotalBase">R$ 0,00</strong></div><div class="summaryLine"><span>Desconto no cartão</span><strong id="cartaoDescontoValor">R$ 0,00</strong></div><div class="payTotal"><span>TOTAL NO CARTÃO</span><strong id="cartaoTotalFinal">R$ 0,00</strong></div></div>
+        <div class="sectionTitle" style="margin-top:15px">Número de parcelas</div>
+        <div class="installments" id="cartaoParcelButtons"><button class="installment" onclick="calcularParcelaCartao(1,this)">1x</button><button class="installment" onclick="calcularParcelaCartao(2,this)">2x</button><button class="installment" onclick="calcularParcelaCartao(3,this)">3x</button><button class="installment" onclick="calcularParcelaCartao(4,this)">4x</button><button class="installment" onclick="calcularParcelaCartao(5,this)">5x</button><button class="installment" onclick="calcularParcelaCartao(6,this)">6x</button><button class="installment" onclick="calcularParcelaCartao(7,this)">7x</button><button class="installment" onclick="calcularParcelaCartao(8,this)">8x</button><button class="installment" onclick="calcularParcelaCartao(9,this)">9x</button><button class="installment" onclick="calcularParcelaCartao(10,this)">10x</button></div>
+        <div class="creditResult" id="resultadoParcelaCartao" style="display:none"><small>VALOR DE CADA PARCELA</small><strong id="valorParcelaCartao">R$ 0,00</strong></div>
+        <button class="btn primary full" style="margin-top:11px" onclick="finalizarVendaCartao()">✓ Finalizar venda no cartão</button>
       </div>
     </section>
 
@@ -403,7 +412,8 @@ canvas{display:none}
 
 <nav class="bottomNav" id="bottomNav">
   <button class="navBtn active" data-screen="sale" onclick="navigate('sale')"><span class="ico">🛍️</span><span>Vender</span></button>
-  <button class="navBtn" data-screen="credit" onclick="navigate('credit')"><span class="ico">💳</span><span>Crediário</span></button>
+  <button class="navBtn" data-screen="credit" onclick="navigate('credit')"><span class="ico">📒</span><span>Crediário</span></button>
+  <button class="navBtn" data-screen="card" onclick="navigate('card')"><span class="ico">💳</span><span>Cartão</span></button>
   <button class="navBtn" data-screen="sales" onclick="navigate('sales')"><span class="ico">📊</span><span>Vendas</span></button>
   <button class="navBtn" data-screen="profile" onclick="navigate('profile')"><span class="ico">👤</span><span>Perfil</span></button>
 </nav>
@@ -428,6 +438,8 @@ var percentual=0;
 var formaPagamento="avista";
 var numeroParcelas=0;
 var descontoAntecipacao=false;
+var descontoCartao=0;
+var parcelasCartao=0;
 var streamCamera=null;
 var precoLido=0;
 var leituraAutomaticaAtiva=false;
@@ -519,6 +531,7 @@ function navigate(name){
   document.querySelectorAll(".navBtn").forEach(function(b){b.classList.toggle("active",b.dataset.screen===name)});
   document.getElementById("bottomNav").style.display=name==="admin"?"none":"grid";
   if(name==="credit")calcularParcelaAtualizada();
+  if(name==="card")calcularCartao();
   if(name==="sales")atualizarPainelVendas();
   if(name==="profile")carregarPerfilForm();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -601,14 +614,15 @@ function calcular(){
   document.getElementById("totalOriginal").textContent=dinheiro(t);
   document.getElementById("descontoValor").textContent=(percentual?percentual+"% · ":"")+dinheiro(d);
   document.getElementById("preco").textContent=dinheiro(f);
-  document.getElementById("creditoTotal").textContent=dinheiro(f);
+  document.getElementById("creditoTotal").textContent=dinheiro(t);
+  calcularCartao();
 }
 function selecionarForma(m,b){
   formaPagamento=m;document.querySelectorAll(".method").forEach(function(x){x.classList.remove("active")});if(b)b.classList.add("active");
 }
 function obterEntrada(){return Math.max(0,num("entrada"))}
 function calcularParcelaAtualizada(){
-  var total=obterTotalComDesconto(),entrada=obterEntrada();
+  var total=obterTotalAtual(),entrada=obterEntrada();
   document.getElementById("creditoTotal").textContent=dinheiro(total);
   if(entrada>total)entrada=total;
   var rest=Math.max(0,total-entrada);
@@ -637,6 +651,22 @@ function calcularParcela(n,b){
   var ent=obterEntrada();if(ent>total){alert("A entrada não pode ser maior que o total da venda.");return}
   numeroParcelas=n;document.querySelectorAll(".installment").forEach(function(x){x.classList.remove("active")});b.classList.add("active");
   calcularParcelaAtualizada();
+}
+function selecionarDescontoCartao(v,b){
+  descontoCartao=v;document.querySelectorAll("#cartaoDiscountChips .chip").forEach(function(x){x.classList.remove("active")});
+  if(b)b.classList.add("active");calcularCartao();
+}
+function calcularCartao(){
+  var total=obterTotalAtual(),desconto=total*descontoCartao/100,final=total-desconto;
+  var set=function(id,value){var el=document.getElementById(id);if(el)el.textContent=dinheiro(value)};
+  set("cartaoTotalOriginal",total);set("cartaoTotalBase",total);set("cartaoDescontoValor",desconto);set("cartaoTotalFinal",final);
+  var resultado=document.getElementById("resultadoParcelaCartao");
+  if(parcelasCartao>0&&final>0){resultado.style.display="block";document.getElementById("valorParcelaCartao").textContent=parcelasCartao+"x de "+dinheiro(final/parcelasCartao)}else resultado.style.display="none";
+}
+function calcularParcelaCartao(n,b){
+  if(obterTotalAtual()<=0){toast("Adicione pelo menos um produto em Vender.");navigate("sale");return}
+  parcelasCartao=n;document.querySelectorAll("#cartaoParcelButtons .installment").forEach(function(x){x.classList.remove("active")});
+  if(b)b.classList.add("active");calcularCartao();
 }
 function arredondarComissao(v){return Math.round((Number(v||0)+Number.EPSILON)*100)/100}
 function detalharComissao(payment,final,entry,remaining){
@@ -718,10 +748,11 @@ function salvarVenda(v){
   novaVenda();
   atualizarPainelVendas();
 }
-function finalizarVendaNormal(){var v=montarVenda(formaPagamento);if(v)salvarVenda(v)}
+function finalizarVendaNormal(){var v=montarVenda("avista");if(v)salvarVenda(v)}
+function finalizarVendaCartao(){var v=montarVenda("cartao");if(v)salvarVenda(v)}
 function finalizarVendaCrediario(){var v=montarVenda("crediario");if(v){salvarVenda(v);navigate("sales")}}
 function novaVenda(){
-  valores=[];percentual=0;numeroParcelas=0;formaPagamento="avista";descontoAntecipacao=false;
+  valores=[];percentual=0;numeroParcelas=0;formaPagamento="avista";descontoAntecipacao=false;descontoCartao=0;parcelasCartao=0;
   document.getElementById("descontoAntecipacao").checked=false;
   document.getElementById("resultadoDescontoAntecipado").style.display="none";
   document.getElementById("valor").value="";
@@ -732,7 +763,9 @@ function novaVenda(){
   document.querySelectorAll("#discountChips .chip").forEach(function(x,i){x.classList.toggle("active",i===0)});
   document.querySelectorAll(".installment").forEach(function(x){x.classList.remove("active")});
   document.querySelectorAll(".method").forEach(function(x){x.classList.toggle("active",x.dataset.method==="avista")});
-  atualizarLista();calcular();calcularParcelaAtualizada();
+  document.querySelectorAll("#cartaoDiscountChips .chip").forEach(function(x,i){x.classList.toggle("active",i===0)});
+  document.querySelectorAll("#cartaoParcelButtons .installment").forEach(function(x){x.classList.remove("active")});
+  atualizarLista();calcular();calcularParcelaAtualizada();calcularCartao();
 }
 function irParaHoje(){var hoje=hojeISO();document.getElementById("filtroDataInicio").value=hoje;document.getElementById("filtroDataFim").value=hoje;atualizarPainelVendas()}
 function labelPagamento(p){
