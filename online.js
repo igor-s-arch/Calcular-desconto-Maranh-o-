@@ -615,8 +615,10 @@ function renderTeam(profiles,sales,r,monthSales){
     var detail=own.length?'<div class="cfhp-sale-detail">'+own.map(function(v){var h="";try{h=new Date(v.sold_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}catch(e){}return '<div class="cfhp-sale-detail-row"><span>'+esc(h)+' · '+esc(v.payment_method)+'</span><strong>'+dinheiro(v.final_total)+'</strong></div>';}).join("")+'</div>':'<div class="cfhp-seller-zero">Nenhuma venda registrada neste filtro.</div>';
     card.innerHTML='<div class="cfhp-seller-head"><div><strong>'+esc(p.name)+'</strong><div style="font-size:10px;color:#8092a1;margin-top:2px">Usuário: <b>'+esc(p.username||"—")+'</b></div></div><span class="badge">'+own.length+' venda(s)</span></div>'+
       '<div class="cfhp-seller-metrics"><div><small>VENDAS</small><b>'+own.length+'</b></div><div><small>TOTAL</small><b>'+dinheiro(total)+'</b></div><div><small>DESCONTOS</small><b>'+dinheiro(desc)+'</b></div><div><small>COMISSÃO</small><b>'+dinheiro(comm)+'</b></div></div>'+detail+
-      '<button class="btn secondary full" style="margin-top:9px;height:42px" data-view="'+esc(p.id)+'">Ver histórico completo</button>';
-    card.querySelector("[data-view]").onclick=function(){viewSeller(p.id,p.name);};
+      '<button class="btn secondary full" type="button" style="margin-top:9px;height:42px" data-view="'+esc(p.id)+'" aria-expanded="false">Ver histórico completo</button>'+
+      '<div data-history-panel="'+esc(p.id)+'" hidden style="margin-top:10px"></div>';
+    var historyButton=card.querySelector("[data-view]");
+    historyButton.onclick=function(){toggleEmployeeHistory(historyButton,p.id,p.name,card.querySelector("[data-history-panel]"));};
     list.appendChild(card);
   });
 }
@@ -650,6 +652,26 @@ function renderSales(sales,profiles,title){
       '<div class="saleMeta">'+esc(methodLabel)+' · Desconto '+dinheiro(v.discount_amount||0)+' · Comissão '+dinheiro(v.commission_amount||0)+extra+'</div>';
     l.appendChild(row);
   });
+}
+async function toggleEmployeeHistory(button,uid,name,panel){
+  if(!button||!panel)return;
+  var isOpen=button.getAttribute("aria-expanded")==="true";
+  if(isOpen){panel.hidden=true;button.setAttribute("aria-expanded","false");button.textContent="Ver histórico completo";return;}
+  panel.hidden=false;button.setAttribute("aria-expanded","true");button.textContent="Fechar histórico";
+  if(button.dataset.loaded==="true")return;
+  panel.innerHTML='<div class="empty">Carregando histórico completo...</div>';
+  try{
+    var sales=await fetchAllAdminSales(null,null,uid);
+    if(!sales.length){panel.innerHTML='<div class="empty">Nenhuma venda registrada para '+esc(name)+'.</div>';button.dataset.loaded="true";return;}
+    var paymentLabels={avista:"À vista",cartao:"Cartão",cheque:"Cheque",crediario:"Carnê / crediário"};
+    panel.innerHTML='<div class="cfhp-sale-detail">'+sales.map(function(v){
+      var date=String(v.sale_date||v.sold_at||"").slice(0,10).split("-").reverse().join("/");
+      var time="";try{time=new Date(v.sold_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}catch(e){}
+      var method=paymentLabels[v.payment_method]||v.payment_method||"Pagamento";
+      return '<div class="cfhp-sale-detail-row" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid #e4ebf0"><span>'+esc(date)+(time?' · '+esc(time):'')+'<small style="display:block;color:#71869a;margin-top:3px">'+esc(method)+' · Desconto '+dinheiro(v.discount_amount||0)+' · Comissão '+dinheiro(v.commission_amount||0)+'</small></span><strong>'+dinheiro(v.final_total)+'</strong></div>';
+    }).join("")+'</div><div style="text-align:right;font-weight:900;margin-top:9px">Total: '+dinheiro(sales.reduce(function(sum,v){return sum+Number(v.final_total||0);},0))+'</div>';
+    button.dataset.loaded="true";
+  }catch(e){console.error("Histórico completo do funcionário:",e);panel.innerHTML='<div class="empty">Não foi possível carregar o histórico. Tente novamente.</div>';button.setAttribute("aria-expanded","false");button.textContent="Ver histórico completo";panel.hidden=true;}
 }
 async function viewSeller(uid,name){
   try{
