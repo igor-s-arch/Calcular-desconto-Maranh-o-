@@ -198,7 +198,7 @@ async function loadAdminTimeOff(){
     var profiles=pr.data||[],rows=entries.data||[];
     var dateInput=document.getElementById("cfhpTimeOffDate");if(dateInput&&!dateInput.value)dateInput.value=window.hojeISO();
     var employees=profiles.filter(function(p){return p.role!=="admin";});
-    var employeeOptions='<option value="">Selecione o funcionário</option>'+employees.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+esc(p.username||"") +')</option>';}).join("");
+    var employeeOptions='<option value="">Selecione o funcionário</option>'+employees.map(function(p){return '<option value="'+esc(p.id)+'" data-username="'+esc(p.username||"")+'">'+esc(p.name)+' ('+esc(p.username||"") +')</option>';}).join("");
     if(select){var old=select.value;select.innerHTML=employeeOptions;if(old)select.value=old;}
     if(resetSelect){var oldReset=resetSelect.value;resetSelect.innerHTML=employeeOptions;if(oldReset)resetSelect.value=oldReset;}
     if(history){
@@ -221,8 +221,8 @@ async function resetEmployeePassword(){
   if(!confirm("Confirma a redefinição da senha deste funcionário?"))return;
   try{
     var selected=document.getElementById("cfhpResetUser");
-    var username=selected.options[selected.selectedIndex].textContent.match(/\\(([^()]*)\\)\\s*$/);
-    if(!username||!username[1])throw new Error("Não foi possível identificar o usuário do funcionário.");
+    var username=selected.options[selected.selectedIndex].getAttribute("data-username")||"";
+    if(!username)throw new Error("Não foi possível identificar o usuário do funcionário.");
     var sessionResult=await sb.auth.getSession();
     var session=sessionResult.data&&sessionResult.data.session;
     if(sessionResult.error||!session||!session.access_token)throw new Error("Sua sessão expirou. Entre novamente.");
