@@ -47,6 +47,7 @@ function addStyle(){
     ".cfhp-commission-breakdown.compact .cfhp-commission-total strong{font-size:16px}"+
     "@media(max-width:380px){.cfhp-commission-lines{grid-template-columns:1fr}.cfhp-commission-line{padding:8px 9px}}";
   s.textContent += ".cfhp-timeoff-card{background:linear-gradient(145deg,#fffaf0,#fff);border:1px solid #efd99e;border-radius:17px;padding:13px;margin:10px 0}.cfhp-timeoff-balance{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#17324b;color:#fff;border-radius:13px;padding:13px}.cfhp-timeoff-balance strong{font-size:30px;color:#ffda70}.cfhp-timeoff-history{display:grid;gap:7px;margin-top:10px}.cfhp-timeoff-row{display:flex;justify-content:space-between;gap:9px;align-items:center;background:#f6f9fb;border:1px solid #dce6ed;border-radius:11px;padding:9px 10px;font-size:11px}.cfhp-timeoff-row b{white-space:nowrap}.cfhp-timeoff-positive{color:#18754f}.cfhp-timeoff-negative{color:#b3444b}.cfhp-timeoff-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cfhp-timeoff-form .field{margin:0}.cfhp-timeoff-form .wide{grid-column:1/-1}.cfhp-timeoff-form input,.cfhp-timeoff-form select{width:100%;height:43px;border:1px solid #cad9e4;border-radius:10px;background:#fff;padding:0 10px;color:#193047}.cfhp-timeoff-form label{display:block;font-size:10px;font-weight:900;color:#5d7488;margin-bottom:4px}.cfhp-timeoff-person{padding:10px;border:1px solid #dce6ed;border-radius:12px;background:#f9fbfc;margin-top:8px}.cfhp-timeoff-person strong{color:#17324b}.cfhp-timeoff-person small{display:block;color:#71869a;margin-top:3px}@media(max-width:380px){.cfhp-timeoff-form{grid-template-columns:1fr}.cfhp-timeoff-form .wide{grid-column:auto}}";
+  s.textContent += ".cfhp-admin-panel{display:none}.cfhp-admin-panel.active{display:block}.cfhp-admin-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;top:auto!important;transform:translateX(-50%)!important;width:100%;max-width:760px;height:calc(74px + env(safe-area-inset-bottom));padding:7px 7px env(safe-area-inset-bottom);display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;background:linear-gradient(145deg,#17324b,#214866);z-index:1200;border-radius:20px 20px 0 0;box-shadow:0 -8px 28px rgba(22,49,73,.2)}.cfhp-admin-nav button{border:0;background:transparent;color:#b9cad6;border-radius:12px;font-size:10px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0}.cfhp-admin-nav button span:first-child{font-size:19px;line-height:1}.cfhp-admin-nav button.active{color:#ffda70;background:rgba(255,255,255,.08)}#screen-admin{padding-bottom:calc(92px + env(safe-area-inset-bottom))}@media(max-width:370px){.cfhp-admin-nav{height:calc(68px + env(safe-area-inset-bottom))}.cfhp-admin-nav button{font-size:9px}}";
   document.head.appendChild(s);
 }
 function injectUI(){
@@ -101,7 +102,7 @@ function injectUI(){
     timeoff.id="cfhpEmployeeTimeOff";
     timeoff.className="cfhp-timeoff-card";
     timeoff.innerHTML='<div class="sectionTitle">Minhas folgas</div><div class="cfhp-timeoff-balance"><div><small style="color:#c3d2df">SALDO DISPONÍVEL</small><div style="font-size:11px;color:#dceaf3;margin-top:3px">Folgas registradas pelo ADM</div></div><strong id="cfhpEmployeeTimeOffBalance">—</strong></div><div class="cfhp-timeoff-history" id="cfhpEmployeeTimeOffHistory"><div class="empty">Carregando suas folgas...</div></div>';
-    storeCard.insertAdjacentElement("afterend",timeoff);
+    salesTitle.insertAdjacentElement("afterend",timeoff);
   }
 
   var adminScreen=document.getElementById("screen-admin");
@@ -154,6 +155,11 @@ function injectUI(){
     resetPasswordCard.className="card";
     resetPasswordCard.innerHTML='<div class="sectionTitle">Redefinir senha do funcionário</div><div class="notice">Se alguém esquecer a senha, selecione o funcionário e cadastre uma nova. O usuário e todo o histórico continuam iguais.</div><div class="cfhp-timeoff-form"><div class="field wide"><label>Funcionário</label><select id="cfhpResetUser"><option value="">Carregando equipe...</option></select></div><div class="field"><label>Nova senha</label><input id="cfhpResetPassword" type="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Mínimo de 6 caracteres"></div><div class="field"><label>Confirmar nova senha</label><input id="cfhpResetPasswordConfirm" type="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Digite novamente"></div><button class="btn primary full wide" onclick="CFHP.resetEmployeePassword()">Salvar nova senha</button></div>';
 
+    var goalsCard=document.createElement("div");
+    goalsCard.id="cfhpAdminGoals";
+    goalsCard.className="card";
+    goalsCard.innerHTML='<div class="sectionTitle">Metas individuais e comissões</div><div class="notice">Cadastre as metas e as taxas de comissão de cada funcionário em um só lugar.</div><div id="cfhpAdminGoalsList"><div class="empty">Carregando metas e comissões...</div></div>';
+
     var commissionCard=document.createElement("div");
     commissionCard.id="cfhpCommissionBreakdown";
     commissionCard.className="card";
@@ -165,7 +171,50 @@ function injectUI(){
     resetPasswordCard.insertAdjacentElement("afterend",filter);
     filter.insertAdjacentElement("afterend",commissionCard);
     commissionCard.insertAdjacentElement("afterend",team);
+    team.insertAdjacentElement("afterend",goalsCard);
   }
+  setupAdminWorkspace();
+  }
+}
+function setupAdminWorkspace(){
+  var screen=document.getElementById("screen-admin");if(!screen||document.getElementById("cfhpAdminNav"))return;
+  var profile=document.getElementById("screen-profile");
+  var account=document.getElementById("cfhpAccount");
+  var profileCard=profile&&profile.querySelector("#profilePhotoArea")?profile.querySelector("#profilePhotoArea").closest(".card"):null;
+  var stats=screen.querySelector(".stats"),summary=screen.querySelector(".metaCard");
+  var history=document.getElementById("admLista")?document.getElementById("admLista").closest(".card"):null;
+  var panelDefs=[["sales","Vendas","📊"],["team","Equipe","👥"],["goals","Metas","🎯"],["timeoff","Folgas","🌴"],["profile","Perfil","👤"]];
+  var panels={};
+  panelDefs.forEach(function(def){var p=document.createElement("div");p.id="cfhpAdminPanel-"+def[0];p.className="cfhp-admin-panel";screen.appendChild(p);panels[def[0]]=p;});
+  [stats,summary,document.getElementById("cfhpAdminFilter"),document.getElementById("cfhpCommissionBreakdown"),history].forEach(function(n){if(n)panels.sales.appendChild(n);});
+  var team=document.getElementById("cfhpTeamCard");if(team)panels.team.appendChild(team);
+  ["cfhpStoreGoalAdmin","cfhpAdminGoals"].forEach(function(id){var n=document.getElementById(id);if(n)panels.goals.appendChild(n);});
+  var timeoff=document.getElementById("cfhpAdminTimeOff");if(timeoff)panels.timeoff.appendChild(timeoff);
+  var reset=document.getElementById("cfhpAdminResetPassword");if(reset)panels.profile.appendChild(reset);
+  if(account)panels.profile.insertBefore(account,panels.profile.firstChild);
+  if(profileCard)panels.profile.appendChild(profileCard);
+  var historyTitle=history&&history.querySelector(".sectionTitle");if(historyTitle)historyTitle.id="cfhpAdminSalesHistoryTitle";
+  var nav=document.createElement("nav");nav.id="cfhpAdminNav";nav.className="cfhp-admin-nav";
+  nav.innerHTML=panelDefs.map(function(d){return '<button type="button" data-admin-tab="'+d[0]+'" onclick="CFHP.adminTab(\''+d[0]+'\')"><span>'+d[2]+'</span><span>'+d[1]+'</span></button>';}).join("");
+  document.body.appendChild(nav);
+  adminTab("sales");
+}
+var activeAdminTab="sales";
+function adminTab(name){
+  if(!isAdmin)return;
+  var allowed=["sales","team","goals","timeoff","profile"];if(allowed.indexOf(name)<0)name="sales";activeAdminTab=name;
+  document.querySelectorAll(".cfhp-admin-panel").forEach(function(p){var active=p.id==="cfhpAdminPanel-"+name;p.classList.toggle("active",active);p.style.display=active?"block":"none";});
+  document.querySelectorAll("#cfhpAdminNav [data-admin-tab]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-admin-tab")===name);});
+  var area=document.querySelector(".content");if(area)area.scrollTo({top:0,behavior:"smooth"});
+}
+function syncAdminNavigation(name){
+  var nav=document.getElementById("cfhpAdminNav");if(!nav)return;
+  var show=!!(isAdmin&&name==="admin");nav.style.display=show?"grid":"none";
+  if(show)adminTab(activeAdminTab||"sales");
+}
+function installNavigationBridge(){
+  if(window.__cfhpNavBridge||typeof window.navigate!=="function")return;
+  var original=window.navigate;window.navigate=function(name){original(name);syncAdminNavigation(name);if(name==="sales"&&!isAdmin)loadEmployeeTimeOff();};window.__cfhpNavBridge=true;
 }
 function setPill(t,ok){var e=document.getElementById("cfhpOnlinePill");if(e){e.textContent=t;e.classList.toggle("ok",!!ok);}}
 function authMsg(t,err){var e=document.getElementById("cfhpAuthMsg");if(e){e.textContent=t||"";e.style.color=err?"#b3444b":"#60788c";}}
@@ -227,7 +276,7 @@ async function resetEmployeePassword(){
     var session=sessionResult.data&&sessionResult.data.session;
     if(sessionResult.error||!session||!session.access_token)throw new Error("Sua sessão expirou. Entre novamente.");
     var result=await sb.functions.invoke("cfhp-auth",{
-      body:{action:"admin_reset_password",username:username[1],password:password},
+      body:{action:"admin_reset_password",username:username,password:password},
       headers:{Authorization:"Bearer "+session.access_token}
     });
     if(result.error){
@@ -506,6 +555,7 @@ async function loadAdminData(){
     adminSalesCache=allSales;
     renderAdminSummary(adminProfilesCache,adminSalesCache,r);
     renderTeam(adminProfilesCache,adminSalesCache,r,monthSales);
+    renderAdminGoals(adminProfilesCache,monthSales);
     renderSales(adminSalesCache,adminProfilesCache,"Vendas — "+r.label);
     await loadStoreProgress();
     await loadAdminTimeOff();
@@ -551,50 +601,44 @@ window.abrirAdmin=async function(){
   var fields=document.getElementById("cfhpPeriodFields");if(fields)fields.style.display="none";
   document.querySelectorAll(".cfhp-filter-btn").forEach(function(b){b.classList.toggle("active",b.dataset.filter==="today");});
   await loadAdminData();
+  adminTab("sales");
 };
 function renderTeam(profiles,sales,r,monthSales){
-  monthSales=monthSales||[];
-  var list=document.getElementById("cfhpTeamList");list.innerHTML="";
-  var title=document.getElementById("cfhpTeamTitle");if(title)title.textContent="Todas as vendedoras — "+r.label.toLowerCase();
-  if(!profiles.length){list.innerHTML='<div class="empty">Nenhuma vendedora cadastrada.</div>';return;}
-  profiles.forEach(function(p){
+  var list=document.getElementById("cfhpTeamList");if(!list)return;list.innerHTML="";
+  var title=document.getElementById("cfhpTeamTitle");if(title)title.textContent="Equipe — "+r.label.toLowerCase();
+  var employees=(profiles||[]).filter(function(p){return p.role!=="admin";});
+  if(!employees.length){list.innerHTML='<div class="empty">Nenhum funcionário cadastrado.</div>';return;}
+  employees.forEach(function(p){
     var own=sales.filter(function(v){return v.user_id===p.id;});
     var total=own.reduce(function(a,v){return a+Number(v.final_total||0);},0);
     var desc=own.reduce(function(a,v){return a+Number(v.discount_amount||0);},0);
     var comm=own.reduce(function(a,v){return a+Number(v.commission_amount||0);},0);
-    var monthlyOwn=monthSales.filter(function(v){return v.user_id===p.id;});
-    var monthlySold=monthlyOwn.reduce(function(a,v){return a+Number(v.final_total||0);},0);
-    var monthlyGoal=Number(p.monthly_goal||40000);
-    var monthlyPct=monthlyGoal>0?monthlySold/monthlyGoal*100:0;
-    var monthlyRemaining=Math.max(0,monthlyGoal-monthlySold);
     var card=document.createElement("div");card.className="cfhp-seller";
-    var badge=own.length?'<span class="badge">'+own.length+' venda(s)</span>':'<span class="badge warn">Sem venda</span>';
-    var detail='';
-    if(own.length){
-      detail='<div class="cfhp-sale-detail">'+own.map(function(v){
-        var h="";
-        try{h=new Date(v.sold_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}catch(e){}
-        return '<div class="cfhp-sale-detail-row"><span>'+esc(h)+' · '+esc(v.payment_method)+'</span><strong>'+dinheiro(v.final_total)+'</strong></div>';
-      }).join("")+'</div>';
-    }else{
-      detail='<div class="cfhp-seller-zero">Nenhuma venda registrada neste filtro.</div>';
-    }
-    card.innerHTML='<div class="cfhp-seller-head"><div><strong>'+esc(p.name)+'</strong><div style="font-size:10px;color:#8092a1;margin-top:2px">Usuário: <b>'+esc(p.username||"—")+'</b> · '+(p.role==="admin"?"Administrador":"Vendedora")+'</div></div>'+badge+'</div>'+
-      '<div class="cfhp-seller-metrics"><div><small>VENDAS</small><b>'+own.length+'</b></div><div><small>TOTAL</small><b>'+dinheiro(total)+'</b></div><div><small>DESCONTOS</small><b>'+dinheiro(desc)+'</b></div><div><small>COMISSÃO</small><b>'+dinheiro(comm)+'</b></div></div>'+
-      '<div class="cfhp-goal-control"><label>META INDIVIDUAL MENSAL</label><div class="cfhp-goal-row"><input id="goal-'+p.id+'" type="number" min="1" step="1000" value="'+monthlyGoal+'"><button class="btn primary" data-goal-save="'+esc(p.id)+'">Salvar meta</button></div><div class="cfhp-goal-current">Meta atual: <strong>'+dinheiro(monthlyGoal)+'</strong></div><div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-size:11px;color:#6f8394"><b>PROGRESSO DO MÊS</b><strong style="color:#17324b">'+monthlyPct.toFixed(1).replace(".",",")+'%</strong></div><div style="height:12px;background:#e5ebef;border-radius:999px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+Math.min(100,monthlyPct)+'%;background:linear-gradient(90deg,#dfa92f,#f2ca64);border-radius:999px;transition:width .3s"></div></div><div style="display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:11px;color:#6f8394"><span>Vendido: <b style="color:#17324b">'+dinheiro(monthlySold)+'</b></span><span>Falta: <b style="color:#17324b">'+dinheiro(monthlyRemaining)+'</b></span></div></div>'+
-      detail+
-      '<details class="cfhp-commission-details"><summary>Comissão por forma de pagamento</summary>'+commissionBreakdownMarkup(own,[p],true)+'</details>'+
-      '<button class="btn secondary full" style="margin-top:9px;height:42px" data-view="'+esc(p.id)+'">Ver histórico da vendedora</button>'+
-      '<details><summary>Editar comissão</summary><div class="cfhp-admin-edit"><div><label>À VISTA %</label><input id="cash-'+p.id+'" type="number" step="0.01" value="'+Number(p.commission_cash||0)+'"></div><div><label>ENTRADA %</label><input id="entry-'+p.id+'" type="number" step="0.01" value="'+Number(p.commission_entry||0)+'"></div><div><label>CARTÃO/CARNÊ %</label><input id="credit-'+p.id+'" type="number" step="0.01" value="'+Number(p.commission_credit||0)+'"></div></div><button class="btn primary full" style="margin-top:8px;height:42px" data-save="'+esc(p.id)+'">Salvar comissão</button></details>';
+    var detail=own.length?'<div class="cfhp-sale-detail">'+own.map(function(v){var h="";try{h=new Date(v.sold_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}catch(e){}return '<div class="cfhp-sale-detail-row"><span>'+esc(h)+' · '+esc(v.payment_method)+'</span><strong>'+dinheiro(v.final_total)+'</strong></div>';}).join("")+'</div>':'<div class="cfhp-seller-zero">Nenhuma venda registrada neste filtro.</div>';
+    card.innerHTML='<div class="cfhp-seller-head"><div><strong>'+esc(p.name)+'</strong><div style="font-size:10px;color:#8092a1;margin-top:2px">Usuário: <b>'+esc(p.username||"—")+'</b></div></div><span class="badge">'+own.length+' venda(s)</span></div>'+
+      '<div class="cfhp-seller-metrics"><div><small>VENDAS</small><b>'+own.length+'</b></div><div><small>TOTAL</small><b>'+dinheiro(total)+'</b></div><div><small>DESCONTOS</small><b>'+dinheiro(desc)+'</b></div><div><small>COMISSÃO</small><b>'+dinheiro(comm)+'</b></div></div>'+detail+
+      '<button class="btn secondary full" style="margin-top:9px;height:42px" data-view="'+esc(p.id)+'">Ver histórico completo</button>';
     card.querySelector("[data-view]").onclick=function(){viewSeller(p.id,p.name);};
-    card.querySelector("[data-goal-save]").onclick=function(){saveIndividualGoal(p.id,p.name);};
-    card.querySelector("[data-save]").onclick=function(){saveSeller(p.id);};
     list.appendChild(card);
   });
 }
+function renderAdminGoals(profiles,monthSales){
+  var list=document.getElementById("cfhpAdminGoalsList");if(!list)return;
+  var employees=(profiles||[]).filter(function(p){return p.role!=="admin";});
+  if(!employees.length){list.innerHTML='<div class="empty">Nenhum funcionário cadastrado.</div>';return;}
+  list.innerHTML=employees.map(function(p){
+    var own=(monthSales||[]).filter(function(v){return v.user_id===p.id;});
+    var sold=own.reduce(function(a,v){return a+Number(v.final_total||0);},0);
+    var goal=Number(p.monthly_goal||40000),pct=goal>0?sold/goal*100:0;
+    return '<div class="cfhp-timeoff-person"><strong>'+esc(p.name)+'</strong><div class="cfhp-goal-control"><label>META INDIVIDUAL MENSAL</label><div class="cfhp-goal-row"><input id="goal-'+esc(p.id)+'" type="number" min="1" step="1000" value="'+goal+'"><button class="btn primary" data-goal-save="'+esc(p.id)+'">Salvar meta</button></div><div class="cfhp-goal-current">Vendido no mês: <b>'+dinheiro(sold)+'</b> · '+pct.toFixed(1).replace(".",",")+'% da meta</div></div>'+
+    '<div class="cfhp-admin-edit"><div><label>À VISTA %</label><input id="cash-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_cash||0)+'"></div><div><label>ENTRADA %</label><input id="entry-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_entry||0)+'"></div><div><label>CARTÃO / CARNÊ %</label><input id="credit-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_credit||0)+'"></div><div><label>CHEQUE %</label><input id="check-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_check||0)+'"></div></div><button class="btn secondary full" style="margin-top:8px" data-commission-save="'+esc(p.id)+'">Salvar comissões</button></div>';
+  }).join("");
+  list.querySelectorAll("[data-goal-save]").forEach(function(b){b.onclick=function(){var p=employees.find(function(x){return x.id===b.getAttribute("data-goal-save");});if(p)saveIndividualGoal(p.id,p.name);};});
+  list.querySelectorAll("[data-commission-save]").forEach(function(b){b.onclick=function(){saveSeller(b.getAttribute("data-commission-save"));};});
+}
 function renderSales(sales,profiles,title){
   var map={};profiles.forEach(function(p){map[p.id]=p.name;});
-  var t=document.querySelector("#screen-admin .card:last-child .sectionTitle");if(t)t.textContent=title;
+  var t=document.getElementById("cfhpAdminSalesHistoryTitle");if(t)t.textContent=title;
   var l=document.getElementById("admLista");l.innerHTML="";
   if(!sales.length){l.innerHTML='<div class="empty">Nenhuma venda neste filtro.</div>';return;}
   sales.forEach(function(v){
@@ -641,7 +685,7 @@ async function saveIndividualGoal(uid,name){
 }
 async function saveSeller(uid){
   function n(id){return Number(document.getElementById(id+"-"+uid).value||0);}
-  var r=await sb.rpc("cfhp_admin_update_profile",{p_user_id:uid,p_name:null,p_goal:null,p_cash:n("cash"),p_entry:n("entry"),p_credit:n("credit"),p_check:null});
+  var r=await sb.rpc("cfhp_admin_update_profile",{p_user_id:uid,p_name:null,p_goal:null,p_cash:n("cash"),p_entry:n("entry"),p_credit:n("credit"),p_check:n("check")});
   if(r.error){console.error(r.error);toast("Erro ao salvar comissão.");return;}toast("Comissão atualizada.");await loadAdminData();
 }
 async function claimAdmin(){
@@ -680,10 +724,10 @@ async function submitAuth(){
     authMsg(m,true);
   }
 }
-window.CFHP={showAuthMode:showAuthMode,submitAuth:submitAuth,logout:logout,claimAdmin:claimAdmin,viewSeller:viewSeller,saveSeller:saveSeller,saveIndividualGoal:saveIndividualGoal,saveStoreGoal:saveStoreGoal,saveTimeOff:saveTimeOff,resetEmployeePassword:resetEmployeePassword,setAdminFilter:setAdminFilter,applyAdminPeriod:applyAdminPeriod,syncNow:async function(){await syncUp();await syncDown();await loadStoreProgress();},client:sb};
+window.CFHP={showAuthMode:showAuthMode,submitAuth:submitAuth,logout:logout,claimAdmin:claimAdmin,viewSeller:viewSeller,saveSeller:saveSeller,saveIndividualGoal:saveIndividualGoal,saveStoreGoal:saveStoreGoal,saveTimeOff:saveTimeOff,resetEmployeePassword:resetEmployeePassword,adminTab:adminTab,setAdminFilter:setAdminFilter,applyAdminPeriod:applyAdminPeriod,syncNow:async function(){await syncUp();await syncDown();await loadStoreProgress();},client:sb};
 
 async function boot(){
-  addStyle();injectUI();var r=await sb.auth.getSession();await handleSession(r.data.session);
+  addStyle();injectUI();installNavigationBridge();var r=await sb.auth.getSession();await handleSession(r.data.session);
   sb.auth.onAuthStateChange(function(_e,session){setTimeout(function(){handleSession(session);},0);});
   window.addEventListener("online",async function(){setPill("Sincronizando...",false);await syncUp();await syncDown();});
   window.addEventListener("offline",function(){syncInfo(false);});
