@@ -190,6 +190,7 @@ async function loadAdminTimeOff(){
     ]);
     if(pr.error)throw pr.error;if(entries.error)throw entries.error;
     var profiles=pr.data||[],rows=entries.data||[];
+    var dateInput=document.getElementById("cfhpTimeOffDate");if(dateInput&&!dateInput.value)dateInput.value=window.hojeISO();
     if(select){var old=select.value;select.innerHTML='<option value="">Selecione o funcionário</option>'+profiles.filter(function(p){return p.role!=="admin";}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+esc(p.username||"") +')</option>';}).join("");if(old)select.value=old;}
     if(history){
       if(!profiles.length){history.innerHTML='<div class="empty">Nenhum funcionário cadastrado.</div>';return;}
@@ -645,7 +646,7 @@ async function boot(){
   sb.auth.onAuthStateChange(function(_e,session){setTimeout(function(){handleSession(session);},0);});
   window.addEventListener("online",async function(){setPill("Sincronizando...",false);await syncUp();await syncDown();});
   window.addEventListener("offline",function(){syncInfo(false);});
-  setInterval(function(){if(currentUser&&navigator.onLine)syncUp();},45000);
+  setInterval(function(){if(currentUser&&navigator.onLine){syncUp();loadEmployeeTimeOff();}},45000);
 }
 boot();
 })();
