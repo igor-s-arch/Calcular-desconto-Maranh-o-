@@ -144,7 +144,7 @@ function injectUI(){
     var timeoffAdmin=document.createElement("div");
     timeoffAdmin.id="cfhpAdminTimeOff";
     timeoffAdmin.className="card";
-    timeoffAdmin.innerHTML='<div class="sectionTitle">Banco de folgas — controle ADM</div><div class="notice">Registre folgas conquistadas ou utilizadas. O funcionário só consulta o saldo e o histórico.</div><div class="cfhp-timeoff-form"><div class="field wide"><label>Funcionário</label><select id="cfhpTimeOffUser"><option value="">Carregando equipe...</option></select></div><div class="field"><label>Movimento</label><select id="cfhpTimeOffType"><option value="earned">Adicionar folga (+)</option><option value="used">Registrar folga utilizada (−)</option></select></div><div class="field"><label>Quantidade de dias</label><input id="cfhpTimeOffDays" type="number" min="1" step="1" value="1"></div><div class="field"><label>Data</label><input id="cfhpTimeOffDate" type="date"></div><div class="field"><label>Motivo / observação</label><input id="cfhpTimeOffReason" type="text" maxlength="240" placeholder="Ex.: Trabalho no feriado"></div><button class="btn primary full wide" onclick="CFHP.saveTimeOff()">Registrar movimentação</button></div><div class="sectionTitle" style="margin-top:14px">Saldo e histórico da equipe</div><div id="cfhpAdminTimeOffHistory"><div class="empty">Carregando banco de folgas...</div></div>';
+    timeoffAdmin.innerHTML='<div class="sectionTitle">Banco de folgas — controle ADM</div><div class="notice">Registre folgas conquistadas ou utilizadas. Abaixo aparecem o saldo atual e todos os lançamentos de cada funcionário.</div><div class="cfhp-timeoff-form"><div class="field wide"><label>Funcionário</label><select id="cfhpTimeOffUser"><option value="">Carregando equipe...</option></select></div><div class="field"><label>Movimento</label><select id="cfhpTimeOffType"><option value="earned">Adicionar folga (+)</option><option value="used">Registrar folga utilizada (−)</option></select></div><div class="field"><label>Quantidade de dias</label><input id="cfhpTimeOffDays" type="number" min="1" step="1" value="1"></div><div class="field"><label>Data</label><input id="cfhpTimeOffDate" type="date"></div><div class="field"><label>Motivo / observação</label><input id="cfhpTimeOffReason" type="text" maxlength="240" placeholder="Ex.: Trabalho no feriado"></div><button class="btn primary full wide" onclick="CFHP.saveTimeOff()">Registrar movimentação</button></div><div class="sectionTitle" style="margin-top:14px">Folgas já registradas por funcionário</div><div id="cfhpAdminTimeOffHistory"><div class="empty">Carregando folgas registradas...</div></div>';
 
     var resetPasswordCard=document.createElement("div");
     resetPasswordCard.id="cfhpAdminResetPassword";
@@ -218,7 +218,9 @@ function formatTimeOffDate(v){return String(v||"").slice(0,10).split("-").revers
 function timeOffBalance(rows){return (rows||[]).reduce(function(sum,r){return sum+Number(r.days_delta||0);},0);}
 function timeOffRowMarkup(r){
   var positive=Number(r.days_delta)>0;
-  return '<div class="cfhp-timeoff-row"><div><b>'+esc(formatTimeOffDate(r.event_date))+'</b><div style="color:#71869a;margin-top:3px">'+esc(r.reason||"Movimentação")+'</div></div><b class="'+(positive?'cfhp-timeoff-positive':'cfhp-timeoff-negative')+'">'+(positive?'+':'')+Number(r.days_delta)+' dia(s)</b></div>';
+  var days=Math.abs(Number(r.days_delta)||0);
+  var action=positive?"Folga adicionada":"Folga utilizada";
+  return '<div class="cfhp-timeoff-row"><div><b>'+esc(formatTimeOffDate(r.event_date))+' · '+action+'</b><div style="color:#71869a;margin-top:3px">'+esc(r.reason||"Sem observação")+'</div></div><b class="'+(positive?'cfhp-timeoff-positive':'cfhp-timeoff-negative')+'">'+(positive?'+':'−')+days+' '+(days===1?'dia':'dias')+'</b></div>';
 }
 async function loadEmployeeTimeOff(){
   if(!currentUser)return;
@@ -250,7 +252,7 @@ async function loadAdminTimeOff(){
       if(!profiles.length){history.innerHTML='<div class="empty">Nenhum funcionário cadastrado.</div>';return;}
       history.innerHTML=profiles.filter(function(p){return p.role!=="admin";}).map(function(p){
         var own=rows.filter(function(x){return x.user_id===p.id;}),balance=timeOffBalance(own);
-        return '<div class="cfhp-timeoff-person"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(p.name)+'</strong><b>'+balance+' dia(s)</b></div><small>'+(own.length?own.length+' movimentação(ões)':'Nenhuma movimentação')+'</small>'+(own.length?'<div class="cfhp-timeoff-history">'+own.map(timeOffRowMarkup).join("")+'</div>':'')+'</div>';
+        return '<div class="cfhp-timeoff-person"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>'+esc(p.name)+'</strong><b class="'+(balance>0?'cfhp-timeoff-positive':balance<0?'cfhp-timeoff-negative':'')+'">Saldo: '+balance+' '+(balance===1?'folga':'folgas')+'</b></div><small>'+(own.length?own.length+' registro(s) de folga':'Nenhuma folga registrada')+'</small>'+(own.length?'<div class="cfhp-timeoff-history">'+own.map(timeOffRowMarkup).join("")+'</div>':'')+'</div>';
       }).join("");
     }
   }catch(e){console.error("Banco de folgas ADM:",e);if(history)history.innerHTML='<div class="empty">Erro ao carregar o banco de folgas: '+esc(e.message||"")+'</div>';}
