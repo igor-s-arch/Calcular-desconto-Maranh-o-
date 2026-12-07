@@ -102,7 +102,7 @@ function injectUI(){
     timeoff.id="cfhpEmployeeTimeOff";
     timeoff.className="cfhp-timeoff-card";
     timeoff.innerHTML='<div class="sectionTitle">Minhas folgas</div><div class="cfhp-timeoff-balance"><div><small style="color:#c3d2df">SALDO DISPONÍVEL</small><div style="font-size:11px;color:#dceaf3;margin-top:3px">Folgas registradas pelo ADM</div></div><strong id="cfhpEmployeeTimeOffBalance">—</strong></div><div class="cfhp-timeoff-history" id="cfhpEmployeeTimeOffHistory"><div class="empty">Carregando suas folgas...</div></div>';
-    salesTitle.insertAdjacentElement("afterend",timeoff);
+    var homeScreen=document.getElementById("screen-sale");var homeTitle=homeScreen&&homeScreen.querySelector(".pageTitle");if(homeTitle)homeTitle.insertAdjacentElement("afterend",timeoff);else salesTitle.insertAdjacentElement("afterend",timeoff);
   }
 
   var adminScreen=document.getElementById("screen-admin");
