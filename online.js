@@ -178,6 +178,7 @@ function injectUI(){
 function setupAdminWorkspace(){
   var screen=document.getElementById("screen-admin");if(!screen||document.getElementById("cfhpAdminNav"))return;
   var profile=document.getElementById("screen-profile");
+  var subtitle=screen.querySelector(".pageTitle p");if(subtitle)subtitle.textContent="Gestão completa da loja: vendas, equipe, metas, comissões e folgas.";
   var account=document.getElementById("cfhpAccount");
   var profileCard=profile&&profile.querySelector("#profilePhotoArea")?profile.querySelector("#profilePhotoArea").closest(".card"):null;
   var stats=screen.querySelector(".stats"),summary=screen.querySelector(".metaCard");
@@ -189,7 +190,7 @@ function setupAdminWorkspace(){
   var team=document.getElementById("cfhpTeamCard");if(team)panels.team.appendChild(team);
   ["cfhpStoreGoalAdmin","cfhpAdminGoals"].forEach(function(id){var n=document.getElementById(id);if(n)panels.goals.appendChild(n);});
   var timeoff=document.getElementById("cfhpAdminTimeOff");if(timeoff)panels.timeoff.appendChild(timeoff);
-  var reset=document.getElementById("cfhpAdminResetPassword");if(reset)panels.profile.appendChild(reset);
+  var reset=document.getElementById("cfhpAdminResetPassword");if(reset)panels.team.insertBefore(reset,panels.team.firstChild);
   if(account)panels.profile.insertBefore(account,panels.profile.firstChild);
   if(profileCard)panels.profile.appendChild(profileCard);
   var historyTitle=history&&history.querySelector(".sectionTitle");if(historyTitle)historyTitle.id="cfhpAdminSalesHistoryTitle";
