@@ -149,6 +149,11 @@ function injectUI(){
     timeoffAdmin.className="card";
     timeoffAdmin.innerHTML='<div class="sectionTitle">Banco de folgas — controle ADM</div><div class="notice">Registre folgas conquistadas ou utilizadas. O funcionário só consulta o saldo e o histórico.</div><div class="cfhp-timeoff-form"><div class="field wide"><label>Funcionário</label><select id="cfhpTimeOffUser"><option value="">Carregando equipe...</option></select></div><div class="field"><label>Movimento</label><select id="cfhpTimeOffType"><option value="earned">Adicionar folga (+)</option><option value="used">Registrar folga utilizada (−)</option></select></div><div class="field"><label>Quantidade de dias</label><input id="cfhpTimeOffDays" type="number" min="1" step="1" value="1"></div><div class="field"><label>Data</label><input id="cfhpTimeOffDate" type="date"></div><div class="field"><label>Motivo / observação</label><input id="cfhpTimeOffReason" type="text" maxlength="240" placeholder="Ex.: Trabalho no feriado"></div><button class="btn primary full wide" onclick="CFHP.saveTimeOff()">Registrar movimentação</button></div><div class="sectionTitle" style="margin-top:14px">Saldo e histórico da equipe</div><div id="cfhpAdminTimeOffHistory"><div class="empty">Carregando banco de folgas...</div></div>';
 
+    var resetPasswordCard=document.createElement("div");
+    resetPasswordCard.id="cfhpAdminResetPassword";
+    resetPasswordCard.className="card";
+    resetPasswordCard.innerHTML='<div class="sectionTitle">Redefinir senha do funcionário</div><div class="notice">Se alguém esquecer a senha, selecione o funcionário e cadastre uma nova. O usuário e todo o histórico continuam iguais.</div><div class="cfhp-timeoff-form"><div class="field wide"><label>Funcionário</label><select id="cfhpResetUser"><option value="">Carregando equipe...</option></select></div><div class="field"><label>Nova senha</label><input id="cfhpResetPassword" type="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Mínimo de 6 caracteres"></div><div class="field"><label>Confirmar nova senha</label><input id="cfhpResetPasswordConfirm" type="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Digite novamente"></div><button class="btn primary full wide" onclick="CFHP.resetEmployeePassword()">Salvar nova senha</button></div>';
+
     var commissionCard=document.createElement("div");
     commissionCard.id="cfhpCommissionBreakdown";
     commissionCard.className="card";
@@ -156,7 +161,8 @@ function injectUI(){
 
     at.insertAdjacentElement("afterend",storeGoal);
     storeGoal.insertAdjacentElement("afterend",timeoffAdmin);
-    timeoffAdmin.insertAdjacentElement("afterend",filter);
+    timeoffAdmin.insertAdjacentElement("afterend",resetPasswordCard);
+    resetPasswordCard.insertAdjacentElement("afterend",filter);
     filter.insertAdjacentElement("afterend",commissionCard);
     commissionCard.insertAdjacentElement("afterend",team);
   }
@@ -182,7 +188,7 @@ async function loadEmployeeTimeOff(){
 }
 async function loadAdminTimeOff(){
   if(!isAdmin)return;
-  var select=document.getElementById("cfhpTimeOffUser"),history=document.getElementById("cfhpAdminTimeOffHistory");
+  var select=document.getElementById("cfhpTimeOffUser"),resetSelect=document.getElementById("cfhpResetUser"),history=document.getElementById("cfhpAdminTimeOffHistory");
   try{
     var [pr,entries]=await Promise.all([
       sb.from("cfhp_profiles").select("id,name,username,role").eq("app_code","cfhp").order("name"),
@@ -191,7 +197,10 @@ async function loadAdminTimeOff(){
     if(pr.error)throw pr.error;if(entries.error)throw entries.error;
     var profiles=pr.data||[],rows=entries.data||[];
     var dateInput=document.getElementById("cfhpTimeOffDate");if(dateInput&&!dateInput.value)dateInput.value=window.hojeISO();
-    if(select){var old=select.value;select.innerHTML='<option value="">Selecione o funcionário</option>'+profiles.filter(function(p){return p.role!=="admin";}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+esc(p.username||"") +')</option>';}).join("");if(old)select.value=old;}
+    var employees=profiles.filter(function(p){return p.role!=="admin";});
+    var employeeOptions='<option value="">Selecione o funcionário</option>'+employees.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+esc(p.username||"") +')</option>';}).join("");
+    if(select){var old=select.value;select.innerHTML=employeeOptions;if(old)select.value=old;}
+    if(resetSelect){var oldReset=resetSelect.value;resetSelect.innerHTML=employeeOptions;if(oldReset)resetSelect.value=oldReset;}
     if(history){
       if(!profiles.length){history.innerHTML='<div class="empty">Nenhum funcionário cadastrado.</div>';return;}
       history.innerHTML=profiles.filter(function(p){return p.role!=="admin";}).map(function(p){
@@ -200,6 +209,38 @@ async function loadAdminTimeOff(){
       }).join("");
     }
   }catch(e){console.error("Banco de folgas ADM:",e);if(history)history.innerHTML='<div class="empty">Erro ao carregar o banco de folgas: '+esc(e.message||"")+'</div>';}
+}
+async function resetEmployeePassword(){
+  if(!isAdmin){toast("Somente o ADM pode redefinir senhas.");return;}
+  var uid=document.getElementById("cfhpResetUser").value;
+  var password=document.getElementById("cfhpResetPassword").value||"";
+  var confirmPassword=document.getElementById("cfhpResetPasswordConfirm").value||"";
+  if(!uid){toast("Selecione o funcionário.");return;}
+  if(password.length<6||password.length>72){toast("A nova senha deve ter entre 6 e 72 caracteres.");return;}
+  if(password!==confirmPassword){toast("As senhas não conferem.");return;}
+  if(!confirm("Confirma a redefinição da senha deste funcionário?"))return;
+  try{
+    var selected=document.getElementById("cfhpResetUser");
+    var username=selected.options[selected.selectedIndex].textContent.match(/\\(([^()]*)\\)\\s*$/);
+    if(!username||!username[1])throw new Error("Não foi possível identificar o usuário do funcionário.");
+    var sessionResult=await sb.auth.getSession();
+    var session=sessionResult.data&&sessionResult.data.session;
+    if(sessionResult.error||!session||!session.access_token)throw new Error("Sua sessão expirou. Entre novamente.");
+    var result=await sb.functions.invoke("cfhp-auth",{
+      body:{action:"admin_reset_password",username:username[1],password:password},
+      headers:{Authorization:"Bearer "+session.access_token}
+    });
+    if(result.error){
+      var message=result.error.message||"Não foi possível redefinir a senha.";
+      try{if(result.error.context&&typeof result.error.context.json==="function"){var detail=await result.error.context.json();if(detail&&detail.error)message=detail.error;}}catch(_){}
+      throw new Error(message);
+    }
+    if(result.data&&result.data.error)throw new Error(result.data.error);
+    if(!result.data||result.data.success!==true)throw new Error("O sistema não confirmou a alteração da senha.");
+    document.getElementById("cfhpResetPassword").value="";
+    document.getElementById("cfhpResetPasswordConfirm").value="";
+    toast("Senha redefinida! Entregue a nova senha ao funcionário.");
+  }catch(e){console.error("Redefinição de senha:",e);toast(e.message||"Não foi possível redefinir a senha.");}
 }
 async function saveTimeOff(){
   if(!isAdmin){toast("Somente o ADM pode alterar as folgas.");return;}
@@ -639,7 +680,7 @@ async function submitAuth(){
     authMsg(m,true);
   }
 }
-window.CFHP={showAuthMode:showAuthMode,submitAuth:submitAuth,logout:logout,claimAdmin:claimAdmin,viewSeller:viewSeller,saveSeller:saveSeller,saveIndividualGoal:saveIndividualGoal,saveStoreGoal:saveStoreGoal,saveTimeOff:saveTimeOff,setAdminFilter:setAdminFilter,applyAdminPeriod:applyAdminPeriod,syncNow:async function(){await syncUp();await syncDown();await loadStoreProgress();},client:sb};
+window.CFHP={showAuthMode:showAuthMode,submitAuth:submitAuth,logout:logout,claimAdmin:claimAdmin,viewSeller:viewSeller,saveSeller:saveSeller,saveIndividualGoal:saveIndividualGoal,saveStoreGoal:saveStoreGoal,saveTimeOff:saveTimeOff,resetEmployeePassword:resetEmployeePassword,setAdminFilter:setAdminFilter,applyAdminPeriod:applyAdminPeriod,syncNow:async function(){await syncUp();await syncDown();await loadStoreProgress();},client:sb};
 
 async function boot(){
   addStyle();injectUI();var r=await sb.auth.getSession();await handleSession(r.data.session);
