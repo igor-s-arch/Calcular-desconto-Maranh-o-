@@ -174,7 +174,6 @@ function injectUI(){
     team.insertAdjacentElement("afterend",goalsCard);
   }
   setupAdminWorkspace();
-  }
 }
 function setupAdminWorkspace(){
   var screen=document.getElementById("screen-admin");if(!screen||document.getElementById("cfhpAdminNav"))return;
