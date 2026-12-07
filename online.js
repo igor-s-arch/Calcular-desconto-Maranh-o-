@@ -46,6 +46,7 @@ function addStyle(){
     ".cfhp-commission-details summary{cursor:pointer;font-size:11px;font-weight:900;color:#49697f}"+
     ".cfhp-commission-breakdown.compact .cfhp-commission-total strong{font-size:16px}"+
     "@media(max-width:380px){.cfhp-commission-lines{grid-template-columns:1fr}.cfhp-commission-line{padding:8px 9px}}";
+  s.textContent += ".cfhp-timeoff-card{background:linear-gradient(145deg,#fffaf0,#fff);border:1px solid #efd99e;border-radius:17px;padding:13px;margin:10px 0}.cfhp-timeoff-balance{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#17324b;color:#fff;border-radius:13px;padding:13px}.cfhp-timeoff-balance strong{font-size:30px;color:#ffda70}.cfhp-timeoff-history{display:grid;gap:7px;margin-top:10px}.cfhp-timeoff-row{display:flex;justify-content:space-between;gap:9px;align-items:center;background:#f6f9fb;border:1px solid #dce6ed;border-radius:11px;padding:9px 10px;font-size:11px}.cfhp-timeoff-row b{white-space:nowrap}.cfhp-timeoff-positive{color:#18754f}.cfhp-timeoff-negative{color:#b3444b}.cfhp-timeoff-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cfhp-timeoff-form .field{margin:0}.cfhp-timeoff-form .wide{grid-column:1/-1}.cfhp-timeoff-form input,.cfhp-timeoff-form select{width:100%;height:43px;border:1px solid #cad9e4;border-radius:10px;background:#fff;padding:0 10px;color:#193047}.cfhp-timeoff-form label{display:block;font-size:10px;font-weight:900;color:#5d7488;margin-bottom:4px}.cfhp-timeoff-person{padding:10px;border:1px solid #dce6ed;border-radius:12px;background:#f9fbfc;margin-top:8px}.cfhp-timeoff-person strong{color:#17324b}.cfhp-timeoff-person small{display:block;color:#71869a;margin-top:3px}@media(max-width:380px){.cfhp-timeoff-form{grid-template-columns:1fr}.cfhp-timeoff-form .wide{grid-column:auto}}";
   document.head.appendChild(s);
 }
 function injectUI(){
@@ -96,6 +97,11 @@ function injectUI(){
         '<div class="metaMini"><small>SEU OBJETIVO</small><strong>Meta individual abaixo</strong></div>'+
       '</div>';
     salesTitle.insertAdjacentElement("afterend",storeCard);
+    var timeoff=document.createElement("div");
+    timeoff.id="cfhpEmployeeTimeOff";
+    timeoff.className="cfhp-timeoff-card";
+    timeoff.innerHTML='<div class="sectionTitle">Minhas folgas</div><div class="cfhp-timeoff-balance"><div><small style="color:#c3d2df">SALDO DISPONÍVEL</small><div style="font-size:11px;color:#dceaf3;margin-top:3px">Folgas registradas pelo ADM</div></div><strong id="cfhpEmployeeTimeOffBalance">—</strong></div><div class="cfhp-timeoff-history" id="cfhpEmployeeTimeOffHistory"><div class="empty">Carregando suas folgas...</div></div>';
+    storeCard.insertAdjacentElement("afterend",timeoff);
   }
 
   var adminScreen=document.getElementById("screen-admin");
@@ -138,19 +144,89 @@ function injectUI(){
         '<div class="metaMini"><small>VENDAS</small><strong id="cfhpStoreAdmCount">0</strong></div>'+
       '</div>';
 
+    var timeoffAdmin=document.createElement("div");
+    timeoffAdmin.id="cfhpAdminTimeOff";
+    timeoffAdmin.className="card";
+    timeoffAdmin.innerHTML='<div class="sectionTitle">Banco de folgas — controle ADM</div><div class="notice">Registre folgas conquistadas ou utilizadas. O funcionário só consulta o saldo e o histórico.</div><div class="cfhp-timeoff-form"><div class="field wide"><label>Funcionário</label><select id="cfhpTimeOffUser"><option value="">Carregando equipe...</option></select></div><div class="field"><label>Movimento</label><select id="cfhpTimeOffType"><option value="earned">Adicionar folga (+)</option><option value="used">Registrar folga utilizada (−)</option></select></div><div class="field"><label>Quantidade de dias</label><input id="cfhpTimeOffDays" type="number" min="1" step="1" value="1"></div><div class="field"><label>Data</label><input id="cfhpTimeOffDate" type="date"></div><div class="field"><label>Motivo / observação</label><input id="cfhpTimeOffReason" type="text" maxlength="240" placeholder="Ex.: Trabalho no feriado"></div><button class="btn primary full wide" onclick="CFHP.saveTimeOff()">Registrar movimentação</button></div><div class="sectionTitle" style="margin-top:14px">Saldo e histórico da equipe</div><div id="cfhpAdminTimeOffHistory"><div class="empty">Carregando banco de folgas...</div></div>';
+
     var commissionCard=document.createElement("div");
     commissionCard.id="cfhpCommissionBreakdown";
     commissionCard.className="card";
     commissionCard.innerHTML='<div class="sectionTitle">Comissão por forma de pagamento</div><div class="notice">Os valores acompanham o filtro de datas selecionado acima.</div><div class="cfhp-commission-breakdown"><div class="empty">Carregando comissões...</div></div>';
 
     at.insertAdjacentElement("afterend",storeGoal);
-    storeGoal.insertAdjacentElement("afterend",filter);
+    storeGoal.insertAdjacentElement("afterend",timeoffAdmin);
+    timeoffAdmin.insertAdjacentElement("afterend",filter);
     filter.insertAdjacentElement("afterend",commissionCard);
     commissionCard.insertAdjacentElement("afterend",team);
   }
 }
 function setPill(t,ok){var e=document.getElementById("cfhpOnlinePill");if(e){e.textContent=t;e.classList.toggle("ok",!!ok);}}
 function authMsg(t,err){var e=document.getElementById("cfhpAuthMsg");if(e){e.textContent=t||"";e.style.color=err?"#b3444b":"#60788c";}}
+function formatTimeOffDate(v){return String(v||"").slice(0,10).split("-").reverse().join("/");}
+function timeOffBalance(rows){return (rows||[]).reduce(function(sum,r){return sum+Number(r.days_delta||0);},0);}
+function timeOffRowMarkup(r){
+  var positive=Number(r.days_delta)>0;
+  return '<div class="cfhp-timeoff-row"><div><b>'+esc(formatTimeOffDate(r.event_date))+'</b><div style="color:#71869a;margin-top:3px">'+esc(r.reason||"Movimentação")+'</div></div><b class="'+(positive?'cfhp-timeoff-positive':'cfhp-timeoff-negative')+'">'+(positive?'+':'')+Number(r.days_delta)+' dia(s)</b></div>';
+}
+async function loadEmployeeTimeOff(){
+  if(!currentUser)return;
+  var list=document.getElementById("cfhpEmployeeTimeOffHistory"),bal=document.getElementById("cfhpEmployeeTimeOffBalance");
+  try{
+    var r=await sb.from("cfhp_time_off_entries").select("id,days_delta,event_date,reason,created_at").eq("user_id",currentUser.id).order("event_date",{ascending:false}).order("created_at",{ascending:false});
+    if(r.error)throw r.error;
+    var rows=r.data||[],balance=timeOffBalance(rows);
+    if(bal)bal.textContent=balance+" dia(s)";
+    if(list)list.innerHTML=rows.length?rows.map(timeOffRowMarkup).join(""):'<div class="empty">Nenhuma folga registrada ainda.</div>';
+  }catch(e){console.error("Banco de folgas do funcionário:",e);if(list)list.innerHTML='<div class="empty">Não foi possível carregar suas folgas.</div>';if(bal)bal.textContent="—";}
+}
+async function loadAdminTimeOff(){
+  if(!isAdmin)return;
+  var select=document.getElementById("cfhpTimeOffUser"),history=document.getElementById("cfhpAdminTimeOffHistory");
+  try{
+    var [pr,entries]=await Promise.all([
+      sb.from("cfhp_profiles").select("id,name,username,role").eq("app_code","cfhp").order("name"),
+      sb.from("cfhp_time_off_entries").select("id,user_id,days_delta,event_date,reason,created_at").order("event_date",{ascending:false}).order("created_at",{ascending:false})
+    ]);
+    if(pr.error)throw pr.error;if(entries.error)throw entries.error;
+    var profiles=pr.data||[],rows=entries.data||[];
+    if(select){var old=select.value;select.innerHTML='<option value="">Selecione o funcionário</option>'+profiles.filter(function(p){return p.role!=="admin";}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+esc(p.username||"") +')</option>';}).join("");if(old)select.value=old;}
+    if(history){
+      if(!profiles.length){history.innerHTML='<div class="empty">Nenhum funcionário cadastrado.</div>';return;}
+      history.innerHTML=profiles.filter(function(p){return p.role!=="admin";}).map(function(p){
+        var own=rows.filter(function(x){return x.user_id===p.id;}),balance=timeOffBalance(own);
+        return '<div class="cfhp-timeoff-person"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+esc(p.name)+'</strong><b>'+balance+' dia(s)</b></div><small>'+(own.length?own.length+' movimentação(ões)':'Nenhuma movimentação')+'</small>'+(own.length?'<div class="cfhp-timeoff-history">'+own.map(timeOffRowMarkup).join("")+'</div>':'')+'</div>';
+      }).join("");
+    }
+  }catch(e){console.error("Banco de folgas ADM:",e);if(history)history.innerHTML='<div class="empty">Erro ao carregar o banco de folgas: '+esc(e.message||"")+'</div>';}
+}
+async function saveTimeOff(){
+  if(!isAdmin){toast("Somente o ADM pode alterar as folgas.");return;}
+  var uid=document.getElementById("cfhpTimeOffUser").value;
+  var type=document.getElementById("cfhpTimeOffType").value;
+  var days=Number(document.getElementById("cfhpTimeOffDays").value||0);
+  var date=document.getElementById("cfhpTimeOffDate").value;
+  var reason=(document.getElementById("cfhpTimeOffReason").value||"").trim();
+  if(!uid){toast("Selecione o funcionário.");return;}
+  if(!Number.isInteger(days)||days<1){toast("Informe uma quantidade inteira de dias.");return;}
+  if(!date){toast("Informe a data da movimentação.");return;}
+  if(reason.length<2){toast("Informe o motivo da movimentação.");return;}
+  try{
+    if(type==="used"){
+      var prior=await sb.from("cfhp_time_off_entries").select("days_delta").eq("user_id",uid);
+      if(prior.error)throw prior.error;
+      var balance=timeOffBalance(prior.data||[]);
+      if(days>balance){toast("Saldo insuficiente. Disponível: "+balance+" dia(s).");return;}
+    }
+    var payload={user_id:uid,created_by:currentUser.id,days_delta:type==="used"?-days:days,event_date:date,reason:reason};
+    var ins=await sb.from("cfhp_time_off_entries").insert(payload);
+    if(ins.error)throw ins.error;
+    document.getElementById("cfhpTimeOffDays").value="1";
+    document.getElementById("cfhpTimeOffReason").value="";
+    toast(type==="used"?"Folga utilizada registrada e descontada.":"Folga adicionada ao saldo.");
+    await loadAdminTimeOff();
+  }catch(e){console.error("Salvar folga:",e);toast("Não foi possível registrar: "+(e.message||"verifique sua conexão."));}
+}
 async function loadStoreProgress(){
   if(!currentUser)return null;
   try{
@@ -204,6 +280,7 @@ async function loadProfile(){
   var local=window.getProfile();
   window.saveProfileData({nome:currentProfile.name||local.nome||"Vendedor",foto:local.foto||"",meta:Number(currentProfile.monthly_goal||40000),taxaVista:Number(currentProfile.commission_cash||1.3),taxaEntrada:Number(currentProfile.commission_entry||5),taxaPrazo:Number(currentProfile.commission_credit||1.3),taxaCheque:Number(currentProfile.commission_check||1.3)});
   window.renderHeader();window.carregarPerfilForm();updateRole();
+  loadEmployeeTimeOff();
 }
 function updateRole(){
   var em=document.getElementById("cfhpAccountEmail");if(em)em.textContent=currentProfile&&(currentProfile.username||currentProfile.name)||"Conta conectada";
@@ -389,6 +466,7 @@ async function loadAdminData(){
     renderTeam(adminProfilesCache,adminSalesCache,r,monthSales);
     renderSales(adminSalesCache,adminProfilesCache,"Vendas — "+r.label);
     await loadStoreProgress();
+    await loadAdminTimeOff();
     var lab=document.getElementById("cfhpAdminFilterLabel");if(lab)lab.textContent=filterLabel(r);
   }catch(e){
     console.error("Erro ao carregar painel ADM:",e);
@@ -560,7 +638,7 @@ async function submitAuth(){
     authMsg(m,true);
   }
 }
-window.CFHP={showAuthMode:showAuthMode,submitAuth:submitAuth,logout:logout,claimAdmin:claimAdmin,viewSeller:viewSeller,saveSeller:saveSeller,saveIndividualGoal:saveIndividualGoal,saveStoreGoal:saveStoreGoal,setAdminFilter:setAdminFilter,applyAdminPeriod:applyAdminPeriod,syncNow:async function(){await syncUp();await syncDown();await loadStoreProgress();},client:sb};
+window.CFHP={showAuthMode:showAuthMode,submitAuth:submitAuth,logout:logout,claimAdmin:claimAdmin,viewSeller:viewSeller,saveSeller:saveSeller,saveIndividualGoal:saveIndividualGoal,saveStoreGoal:saveStoreGoal,saveTimeOff:saveTimeOff,setAdminFilter:setAdminFilter,applyAdminPeriod:applyAdminPeriod,syncNow:async function(){await syncUp();await syncDown();await loadStoreProgress();},client:sb};
 
 async function boot(){
   addStyle();injectUI();var r=await sb.auth.getSession();await handleSession(r.data.session);
