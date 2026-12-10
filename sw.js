@@ -1,5 +1,5 @@
-const CACHE="calcula-facil-hp-v31";
-const ARQUIVOS=["./","./index.html","./manifest.json","./logo.png","./logo.svg","./icon-192.png","./icon-512.png","./apple-touch-icon.png","./online.js?v=11"];
+const CACHE="calcula-facil-hp-v32";
+const ARQUIVOS=["./","./index.html","./manifest.json","./logo.png","./logo.svg","./icon-192.png","./icon-512.png","./apple-touch-icon.png","./online.js?v=12"];
 
 self.addEventListener("install",event=>{
   self.skipWaiting();
