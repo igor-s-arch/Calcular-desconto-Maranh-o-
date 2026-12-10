@@ -224,6 +224,11 @@ canvas{display:none}
         </div>
 
         <div class="sectionTitle" style="margin-top:13px">Pagamento à vista</div>
+        <div class="field" style="margin-top:10px;margin-bottom:10px">
+          <label for="valorFinalVista">VALOR FINAL COMBINADO (OPCIONAL)</label>
+          <input class="plainInput" id="valorFinalVista" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 125,00" oninput="calcular()">
+          <div class="helper">Se deixar em branco, o sistema usa o valor calculado pelo desconto. Se preencher, registra exatamente o valor combinado com o cliente.</div>
+        </div>
         <button class="btn dark full" style="margin-top:10px" onclick="finalizarVendaNormal()">✓ Finalizar venda à vista</button>
       </div>
     </section>
@@ -609,10 +614,19 @@ function aplicarOutro(){
 }
 function obterTotalAtual(){return valores.reduce(function(a,b){return a+b},0)}
 function obterTotalComDesconto(){var t=obterTotalAtual();return t-(t*percentual/100)}
+function obterValorFinalVistaCalculado(){
+  var campo=document.getElementById("valorFinalVista");
+  var digitado=campo?String(campo.value||"").trim():"";
+  if(!digitado)return null;
+  var valor=Number(digitado.replace(/\\s/g,"").replace(",","."));
+  return Number.isFinite(valor)?valor:null;
+}
 function calcular(){
   var t=obterTotalAtual(),d=t*percentual/100,f=t-d;
+  var manual=obterValorFinalVistaCalculado();
+  if(manual!==null){f=manual;d=t-f;}
   document.getElementById("totalOriginal").textContent=dinheiro(t);
-  document.getElementById("descontoValor").textContent=(percentual?percentual+"% · ":"")+dinheiro(d);
+  document.getElementById("descontoValor").textContent=manual!==null?("Valor ajustado · "+dinheiro(d)):((percentual?percentual+"% · ":"")+dinheiro(d));
   document.getElementById("preco").textContent=dinheiro(f);
   document.getElementById("creditoTotal").textContent=dinheiro(t);
   calcularCartao();
@@ -721,6 +735,16 @@ function montarVenda(payment){
   var total=obterTotalAtual();if(total<=0)return null;
   var descontoPercentual=payment==="avista"?percentual:(payment==="cartao"?descontoCartao:0);
   var desconto=total*descontoPercentual/100,final=total-desconto;
+  if(payment==="avista"){
+    var manual=obterValorFinalVistaCalculado();
+    if(manual!==null){
+      if(manual<=0){toast("Digite um valor final maior que zero.");return null;}
+      if(manual>total){toast("O valor final não pode ser maior que o total dos produtos.");return null;}
+      final=Math.round((manual+Number.EPSILON)*100)/100;
+      desconto=Math.round((total-final+Number.EPSILON)*100)/100;
+      descontoPercentual=total>0?(desconto/total)*100:0;
+    }
+  }
   var entrada=payment==="crediario"?obterEntrada():0;
   if(entrada>final){alert("A entrada não pode ser maior que o total da venda.");return null}
   var restante=payment==="crediario"?Math.max(0,final-entrada):0;
@@ -757,6 +781,7 @@ function novaVenda(){
   document.getElementById("resultadoDescontoAntecipado").style.display="none";
   document.getElementById("valor").value="";
   document.getElementById("outroDesconto").value="";
+  document.getElementById("valorFinalVista").value="";
   document.getElementById("entrada").value="";
   document.getElementById("campoOutro").style.display="none";
   document.getElementById("resultadoParcela").style.display="none";
@@ -1044,5 +1069,5 @@ calcularParcelaAtualizada();
 atualizarPainelVendas();
 setTimeout(function(){enviarNotificacaoMeta(false)},1400);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>\n<script src="online.js?v=11"></script>\n</body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>\n<script src="online.js?v=12"></script>\n</body>
 </html>
