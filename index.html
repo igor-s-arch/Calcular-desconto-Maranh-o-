@@ -226,7 +226,7 @@ canvas{display:none}
         <div class="sectionTitle" style="margin-top:13px">Pagamento à vista</div>
         <div id="valorFinalVistaArea" style="display:block!important;visibility:visible!important;background:#fff9e9;border:1px solid #efd58d;border-radius:14px;padding:12px;margin:10px 0">
           <label for="valorFinalVista" style="display:block!important;font-size:12px;font-weight:900;color:#765719;margin-bottom:7px">VALOR FINAL COMBINADO (OPCIONAL)</label>
-          <input class="plainInput" id="valorFinalVista" type="text" inputmode="decimal" autocomplete="off" placeholder="Digite o valor final. Ex.: 125,00" oninput="calcular()" style="display:block!important;visibility:visible!important;width:100%">
+          <input class="plainInput" id="valorFinalVista" type="text" inputmode="numeric" autocomplete="off" placeholder="Digite o valor final. Ex.: 125,00" oninput="formatarValorProduto(this);calcular()" style="display:block!important;visibility:visible!important;width:100%">
           <div class="helper">Use este campo para arredondar o preço combinado com o cliente. Se deixar vazio, vale o cálculo automático.</div>
         </div>
         <button class="btn dark full" style="margin-top:10px" onclick="finalizarVendaNormal()">✓ Finalizar venda à vista</button>
