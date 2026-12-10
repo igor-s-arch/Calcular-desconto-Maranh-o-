@@ -191,7 +191,7 @@ canvas{display:none}
 
       <div class="card">
         <div class="sectionTitle">Valor do produto</div>
-        <div class="inputMoney"><b>R$</b><input id="valor" type="number" inputmode="decimal" step="0.01" placeholder="0,00"></div>
+        <div class="inputMoney"><b>R$</b><input id="valor" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00" oninput="formatarValorProduto(this)"></div>
         <div class="actionGrid">
           <button class="btn secondary" onclick="abrirCamera()">📷 Ler etiqueta</button>
           <button class="btn primary" onclick="adicionarValor()">＋ Adicionar</button>
@@ -584,9 +584,15 @@ function salvarPerfil(){
   if(p.foto)localStorage.setItem("fotoVendedor",p.foto);
   renderHeader();carregarPerfilForm();atualizarPainelVendas();toast("Perfil, meta e comissão salvos.");
 }
+function formatarValorProduto(campo){
+  var digitos=String(campo.value||"").replace(/\D/g,"");
+  if(!digitos){campo.value="";return}
+  var centavos=Number(digitos);
+  campo.value=(centavos/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
 function adicionarValor(){
   var c=document.getElementById("valor");
-  var v=Number(String(c.value||"").replace(",","."));
+  var v=Number(String(c.value||"").replace(/\./g,"").replace(",", "."));
   if(!v||v<=0){c.focus();return}
   valores.push(v);c.value="";atualizarLista();calcular();calcularParcelaAtualizada();c.focus();
 }
