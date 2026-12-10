@@ -618,7 +618,7 @@ function obterValorFinalVistaCalculado(){
   var campo=document.getElementById("valorFinalVista");
   var digitado=campo?String(campo.value||"").trim():"";
   if(!digitado)return null;
-  var valor=Number(digitado.replace(/\\s/g,"").replace(",","."));
+  var valor=Number(digitado.replace(/\s/g,"").replace(",","."));
   return Number.isFinite(valor)?valor:null;
 }
 function calcular(){
