@@ -624,9 +624,9 @@ function obterValorFinalVistaCalculado(){
 function calcular(){
   var t=obterTotalAtual(),d=t*percentual/100,f=t-d;
   var manual=obterValorFinalVistaCalculado();
-  if(manual!==null){f=manual;d=t-f;}
+  if(Number.isFinite(manual)){f=manual;d=t-f;}
   document.getElementById("totalOriginal").textContent=dinheiro(t);
-  document.getElementById("descontoValor").textContent=manual!==null?("Valor ajustado · "+dinheiro(d)):((percentual?percentual+"% · ":"")+dinheiro(d));
+  document.getElementById("descontoValor").textContent=Number.isFinite(manual)?("Valor ajustado · "+dinheiro(d)):((percentual?percentual+"% · ":"")+dinheiro(d));
   document.getElementById("preco").textContent=dinheiro(f);
   document.getElementById("creditoTotal").textContent=dinheiro(t);
   calcularCartao();
@@ -737,6 +737,8 @@ function montarVenda(payment){
   var desconto=total*descontoPercentual/100,final=total-desconto;
   if(payment==="avista"){
     var manual=obterValorFinalVistaCalculado();
+    var campoManual=document.getElementById("valorFinalVista");
+    if(campoManual&&String(campoManual.value||"").trim()!==""&&!Number.isFinite(manual)){toast("Digite um valor final válido.");return null;}
     if(manual!==null){
       if(manual<=0){toast("Digite um valor final maior que zero.");return null;}
       if(manual>total){toast("O valor final não pode ser maior que o total dos produtos.");return null;}
