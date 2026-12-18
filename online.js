@@ -556,11 +556,14 @@ async function loadAdminData(){
       console.warn("Não foi possível carregar vendas do mês para a barra de metas:",monthError);
       monthSales=allSales;
     }
+    var adjResult=await sb.from("cfhp_sales_adjustments").select("*").lte("period_start",month.end).gte("period_end",month.start);
+    if(adjResult.error)throw adjResult.error;
+    var monthAdjustments=adjResult.data||[];
     adminProfilesCache=pr.data||[];
     adminSalesCache=allSales;
     renderAdminSummary(adminProfilesCache,adminSalesCache,r);
     renderTeam(adminProfilesCache,adminSalesCache,r,monthSales);
-    renderAdminGoals(adminProfilesCache,monthSales);
+    renderAdminGoals(adminProfilesCache,monthSales,monthAdjustments);
     renderSales(adminSalesCache,adminProfilesCache,"Vendas — "+r.label);
     await loadStoreProgress();
     await loadAdminTimeOff();
@@ -629,15 +632,19 @@ function renderTeam(profiles,sales,r,monthSales){
     list.appendChild(card);
   });
 }
-function renderAdminGoals(profiles,monthSales){
+function renderAdminGoals(profiles,monthSales,adjustments){
   var list=document.getElementById("cfhpAdminGoalsList");if(!list)return;
   var employees=(profiles||[]).filter(function(p){return p.role!=="admin";});
   if(!employees.length){list.innerHTML='<div class="empty">Nenhum funcionário cadastrado.</div>';return;}
   list.innerHTML=employees.map(function(p){
     var own=(monthSales||[]).filter(function(v){return v.user_id===p.id;});
-    var sold=own.reduce(function(a,v){return a+Number(v.final_total||0);},0);
+    var salesTotal=own.reduce(function(a,v){return a+Number(v.final_total||0);},0);
+    var ownAdjustments=(adjustments||[]).filter(function(a){return a.user_id===p.id;});
+    var adjustmentTotal=ownAdjustments.reduce(function(a,v){return a+Number(v.amount||0);},0);
+    var sold=salesTotal+adjustmentTotal;
     var goal=Number(p.monthly_goal||40000),pct=goal>0?sold/goal*100:0;
-    return '<div class="cfhp-timeoff-person"><strong>'+esc(p.name)+'</strong><div class="cfhp-goal-control"><label>META INDIVIDUAL MENSAL</label><div class="cfhp-goal-row"><input id="goal-'+esc(p.id)+'" type="number" min="1" step="1000" value="'+goal+'"><button class="btn primary" data-goal-save="'+esc(p.id)+'">Salvar meta</button></div><div class="cfhp-goal-current">Vendido no mês: <b>'+dinheiro(sold)+'</b> · '+pct.toFixed(1).replace(".",",")+'% da meta</div></div>'+
+    var adjustmentLine=adjustmentTotal>0?'<div class="cfhp-goal-current" style="color:#9a6b16">Correção registrada: <b>+'+dinheiro(adjustmentTotal)+'</b><br><small>'+ownAdjustments.map(function(a){return esc(a.reason||"Ajuste")+' · '+String(a.period_start).split("-").reverse().join("/")+' a '+String(a.period_end).split("-").reverse().join("/");}).join("<br>")+'</small></div>':'';
+    return '<div class="cfhp-timeoff-person"><strong>'+esc(p.name)+'</strong><div class="cfhp-goal-control"><label>META INDIVIDUAL MENSAL</label><div class="cfhp-goal-row"><input id="goal-'+esc(p.id)+'" type="number" min="1" step="1000" value="'+goal+'"><button class="btn primary" data-goal-save="'+esc(p.id)+'">Salvar meta</button></div><div class="cfhp-goal-current">Vendas registradas: <b>'+dinheiro(salesTotal)+'</b><br>Acumulado para a meta: <b>'+dinheiro(sold)+'</b> · '+pct.toFixed(1).replace(".",",")+'% da meta</div>'+adjustmentLine+'</div>'+
     '<div class="cfhp-admin-edit"><div><label>À VISTA %</label><input id="cash-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_cash||0)+'"></div><div><label>ENTRADA %</label><input id="entry-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_entry||0)+'"></div><div><label>CARTÃO / CARNÊ %</label><input id="credit-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_credit||0)+'"></div><div><label>CHEQUE %</label><input id="check-'+esc(p.id)+'" type="number" min="0" step="0.01" value="'+Number(p.commission_check||0)+'"></div></div><button class="btn secondary full" style="margin-top:8px" data-commission-save="'+esc(p.id)+'">Salvar comissões</button></div>';
   }).join("");
   list.querySelectorAll("[data-goal-save]").forEach(function(b){b.onclick=function(){var p=employees.find(function(x){return x.id===b.getAttribute("data-goal-save");});if(p)saveIndividualGoal(p.id,p.name);};});
