@@ -141,6 +141,7 @@ function injectUI(){
       '<div class="notice">Essa meta é da loja inteira. A meta individual de cada vendedor continua separada.</div>'+
       '<div class="field" style="margin-top:10px"><label>Valor da meta da loja</label><input class="plainInput" id="cfhpStoreGoalInput" type="number" min="1" step="1000" placeholder="Ex.: 150000"></div>'+
       '<button class="btn primary full" onclick="CFHP.saveStoreGoal()">💾 Salvar meta da loja e avisar equipe</button>'+
+      '<div style="margin-top:13px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong style="font-size:12px;color:#49677e">PROGRESSO DA META GERAL</strong><strong id="cfhpStoreAdmProgressLabel" style="font-size:13px;color:#17324b">0%</strong></div><div class="cfhp-admin-goal-progress" role="progressbar" aria-label="Progresso da meta geral da loja" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="cfhpStoreAdmProgress" style="width:0%"></div></div></div>'+
       '<div class="metaGrid" style="margin-top:10px">'+
         '<div class="metaMini"><small>VENDIDO NO MÊS</small><strong id="cfhpStoreAdmSold">R$ 0,00</strong></div>'+
         '<div class="metaMini"><small>FALTA</small><strong id="cfhpStoreAdmRemaining">R$ 0,00</strong></div>'+
@@ -341,6 +342,9 @@ async function loadStoreProgress(){
     el=document.getElementById("cfhpStoreAdmSold");if(el)el.textContent=dinheiro(sold);
     el=document.getElementById("cfhpStoreAdmRemaining");if(el)el.textContent=dinheiro(remaining);
     el=document.getElementById("cfhpStoreAdmPct");if(el)el.textContent=pct.toFixed(1).replace(".",",")+"%";
+    el=document.getElementById("cfhpStoreAdmProgress");if(el)el.style.width=Math.max(0,Math.min(100,pct))+"%";
+    el=document.getElementById("cfhpStoreAdmProgressLabel");if(el)el.textContent=pct.toFixed(1).replace(".",",")+"%";
+    var progressTrack=document.querySelector("#cfhpStoreGoalAdmin [role=progressbar]");if(progressTrack)progressTrack.setAttribute("aria-valuenow",String(Math.max(0,Math.min(100,pct))));
     el=document.getElementById("cfhpStoreAdmCount");if(el)el.textContent=count;
     return {goal:goal,sold:sold,remaining:remaining,pct:pct,count:count};
   }catch(e){console.warn("Meta da loja",e);return null;}
