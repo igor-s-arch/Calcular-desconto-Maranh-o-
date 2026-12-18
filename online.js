@@ -562,7 +562,7 @@ async function loadAdminData(){
     adminProfilesCache=pr.data||[];
     adminSalesCache=allSales;
     renderAdminSummary(adminProfilesCache,adminSalesCache,r);
-    renderTeam(adminProfilesCache,adminSalesCache,r,monthSales);
+    renderTeam(adminProfilesCache,adminSalesCache,r,monthSales,monthAdjustments);
     renderAdminGoals(adminProfilesCache,monthSales,monthAdjustments);
     renderSales(adminSalesCache,adminProfilesCache,"Vendas — "+r.label);
     await loadStoreProgress();
@@ -611,7 +611,7 @@ window.abrirAdmin=async function(){
   await loadAdminData();
   adminTab("sales");
 };
-function renderTeam(profiles,sales,r,monthSales){
+function renderTeam(profiles,sales,r,monthSales,adjustments){
   var list=document.getElementById("cfhpTeamList");if(!list)return;list.innerHTML="";
   var title=document.getElementById("cfhpTeamTitle");if(title)title.textContent="Equipe — "+r.label.toLowerCase();
   var employees=(profiles||[]).filter(function(p){return p.role!=="admin";});
@@ -621,10 +621,14 @@ function renderTeam(profiles,sales,r,monthSales){
     var total=own.reduce(function(a,v){return a+Number(v.final_total||0);},0);
     var desc=own.reduce(function(a,v){return a+Number(v.discount_amount||0);},0);
     var comm=own.reduce(function(a,v){return a+Number(v.commission_amount||0);},0);
+    var ownAdjustments=(adjustments||[]).filter(function(a){return a.user_id===p.id;});
+    var adjustmentTotal=ownAdjustments.reduce(function(a,v){return a+Number(v.amount||0);},0);
+    var displayedTotal=total+adjustmentTotal;
+    var adjustmentNote=adjustmentTotal>0?'<div style="margin-top:6px;padding:7px 9px;border-radius:8px;background:#fff8e8;color:#8a6418;font-size:11px">Correção de vendas excluídas: <b>+'+dinheiro(adjustmentTotal)+'</b></div>':"";
     var card=document.createElement("div");card.className="cfhp-seller";
     var detail=own.length?'<div class="cfhp-sale-detail">'+own.map(function(v){var h="";try{h=new Date(v.sold_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}catch(e){}return '<div class="cfhp-sale-detail-row"><span>'+esc(h)+' · '+esc(v.payment_method)+'</span><strong>'+dinheiro(v.final_total)+'</strong></div>';}).join("")+'</div>':'<div class="cfhp-seller-zero">Nenhuma venda registrada neste filtro.</div>';
     card.innerHTML='<div class="cfhp-seller-head"><div><strong>'+esc(p.name)+'</strong><div style="font-size:10px;color:#8092a1;margin-top:2px">Usuário: <b>'+esc(p.username||"—")+'</b></div></div><span class="badge">'+own.length+' venda(s)</span></div>'+
-      '<div class="cfhp-seller-metrics"><div><small>VENDAS</small><b>'+own.length+'</b></div><div><small>TOTAL</small><b>'+dinheiro(total)+'</b></div><div><small>DESCONTOS</small><b>'+dinheiro(desc)+'</b></div><div><small>COMISSÃO</small><b>'+dinheiro(comm)+'</b></div></div>'+detail+
+      '<div class="cfhp-seller-metrics"><div><small>VENDAS</small><b>'+own.length+'</b></div><div><small>TOTAL</small><b>'+dinheiro(displayedTotal)+'</b></div><div><small>DESCONTOS</small><b>'+dinheiro(desc)+'</b></div><div><small>COMISSÃO</small><b>'+dinheiro(comm)+'</b></div></div>'+adjustmentNote+detail+
       '<button class="btn secondary full" type="button" style="margin-top:9px;height:42px" data-view="'+esc(p.id)+'" aria-expanded="false">Ver histórico completo</button>'+
       '<div data-history-panel="'+esc(p.id)+'" hidden style="margin-top:10px"></div>';
     var historyButton=card.querySelector("[data-view]");
