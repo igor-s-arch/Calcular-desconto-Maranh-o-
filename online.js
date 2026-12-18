@@ -453,7 +453,7 @@ window.limparVendasDaData=async function(){
   window.saveSales(sales.filter(function(v){var data=String(v.date||"");return data<inicio||data>fim;}));window.atualizarPainelVendas();
   if(currentUser&&navigator.onLine)await sb.from("cfhp_sales").delete().eq("user_id",currentUser.id).gte("sale_date",inicio).lte("sale_date",fim);
 };
-function daysLeft(){var d=new Date(),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),c=0;for(var day=d.getDate();day<=last;day++){if(new Date(d.getFullYear(),d.getMonth(),day).getDay()!==0)c++;}return Math.max(1,c);}
+function daysLeft(){var d=new Date(),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),c=0;for(var day=d.getDate();day<=last;day++){if(new Date(d.getFullYear(),d.getMonth(),day).getDay()!==6)c++;}return Math.max(1,c);}
 function range(){var d=new Date(),y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0");return {start:y+"-"+m+"-01",end:y+"-"+m+"-31"};}
 function sum(p,sales){
   var total=sales.reduce(function(a,v){return a+Number(v.final_total||0);},0),comm=sales.reduce(function(a,v){return a+Number(v.commission_amount||0);},0),goal=Number(p.monthly_goal||0),missing=Math.max(0,goal-total);
