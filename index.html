@@ -821,7 +821,7 @@ function diasVendaRestantes(){
 }
 function calcularResumoMes(){
   var sales=getSales(),mes=mesAtual(),ms=sales.filter(function(v){return String(v.date||"").slice(0,7)===mes});
-  var total=ms.reduce(function(a,v){return a+Number(v.final||0)},0);
+  var total=ms.reduce(function(a,v){return a+Number(v.final||0)},0)+Number(window.cfhpGoalAdjustment||0);
   var commission=ms.reduce(function(a,v){return a+Number(v.commission||0)},0);
   var meta=Number(getProfile().meta||0),falta=Math.max(0,meta-total),pct=meta>0?total/meta*100:0;
   var diaria=falta/diasVendaRestantes();
