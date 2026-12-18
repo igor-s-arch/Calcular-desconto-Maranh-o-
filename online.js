@@ -407,6 +407,18 @@ async function syncUp(){
   }
   if(changed)window.saveSales(sales);syncInfo(ok);return ok;
 }
+async function loadEmployeeGoalAdjustment(){
+  window.cfhpGoalAdjustment=0;
+  if(!currentUser||!navigator.onLine||isAdmin)return 0;
+  try{
+    var month=monthRange();
+    var r=await sb.from("cfhp_sales_adjustments").select("amount").eq("user_id",currentUser.id).lte("period_start",month.end).gte("period_end",month.start);
+    if(r.error)throw r.error;
+    window.cfhpGoalAdjustment=(r.data||[]).reduce(function(sum,row){return sum+Number(row.amount||0);},0);
+    if(typeof window.atualizarPainelVendas==="function")window.atualizarPainelVendas();
+    return window.cfhpGoalAdjustment;
+  }catch(e){console.warn("Não foi possível carregar a correção da meta individual:",e);return 0;}
+}
 async function syncDown(){
   if(!currentUser||!navigator.onLine)return false;
   try{
@@ -421,7 +433,7 @@ async function handleSession(session){
     var auth=document.getElementById("cfhpAuth"),app=document.getElementById("appRoot");
     if(!session){currentUser=null;currentProfile=null;isAdmin=false;if(auth)auth.classList.remove("hidden");if(app)app.style.display="none";var nav=document.getElementById("bottomNav");if(nav)nav.style.display="none";setPill("Desconectado",false);handling=false;return;}
     currentUser=session.user;if(auth)auth.classList.add("hidden");if(app)app.style.display="flex";var nav=document.getElementById("bottomNav");if(nav)nav.style.display="grid";setPill(navigator.onLine?"Online":"Modo local",navigator.onLine);
-    await loadProfile();await syncUp();await syncDown();await loadStoreProgress();updateRole();await loadEmployeeTimeOff();
+    await loadProfile();await syncUp();await syncDown();await loadEmployeeGoalAdjustment();await loadStoreProgress();updateRole();await loadEmployeeTimeOff();
   }catch(e){console.error(e);authMsg("Não foi possível carregar sua conta: "+(e.message||e),true);}finally{handling=false;}
 }
 async function saveCloudProfile(){
